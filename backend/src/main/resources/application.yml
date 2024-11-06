@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: wahlkampf
+  datasource:
+    url: jdbc:postgresql://localhost:5432/wahlkampf
+    username: wahlkampf
+    password: wahlkampf
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
