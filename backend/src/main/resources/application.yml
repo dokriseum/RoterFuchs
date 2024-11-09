@@ -5,6 +5,11 @@ spring:
     url: jdbc:postgresql://localhost:5432/wahlkampf
     username: wahlkampf
     password: wahlkampf
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/wahlkampf
 
 management:
   endpoints:

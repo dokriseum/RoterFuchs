@@ -1,0 +1,117 @@
+{
+  "realm": "wahlkampf",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 2592000,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "de",
+    "en"
+  ],
+  "defaultLocale": "de",
+  "clients": [
+    {
+      "clientId": "wahlkampf-app",
+      "name": "Wahlkampf-App",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "de.roterfuchs.wahlkampf:/oauth2redirect"
+      ],
+      "webOrigins": [
+        "*"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "de.roterfuchs.wahlkampf:/logout"
+      }
+    }
+  ],
+  "users": [
+    {
+      "id": "2b1d6a1e-6f0e-4d7a-9a51-0c6f3c1f9a01",
+      "username": "helga",
+      "enabled": true,
+      "firstName": "Helga",
+      "lastName": "Meier",
+      "email": "helga@beispiel.de",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "7c3e2f10-1b8d-4c55-8f0e-5d2a9b7c4e02",
+      "username": "mehmet",
+      "enabled": true,
+      "firstName": "Mehmet",
+      "lastName": "Yılmaz",
+      "email": "mehmet@beispiel.de",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "4f9a8b21-3c6d-4e70-b1a2-6e5f4d3c2b03",
+      "username": "jana",
+      "enabled": true,
+      "firstName": "Jana",
+      "lastName": "Krüger",
+      "email": "jana@beispiel.de",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "9e8d7c65-4b3a-4219-8f7e-1a2b3c4d5e04",
+      "username": "lea",
+      "enabled": true,
+      "firstName": "Lea",
+      "lastName": "Schulz",
+      "email": "lea@beispiel.de",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c05",
+      "username": "tom",
+      "enabled": true,
+      "firstName": "Tom",
+      "lastName": "Becker",
+      "email": "tom@beispiel.de",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}
