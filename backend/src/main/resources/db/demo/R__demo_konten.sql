@@ -1,0 +1,25 @@
+insert into konto.gliederung (id, name, typ, parent_id) values
+    ('00000000-0000-0000-0000-000000000001', 'Bundesebene', 'BUND', null),
+    ('00000000-0000-0000-0000-000000000011', 'LV Berlin', 'LV', '00000000-0000-0000-0000-000000000001'),
+    ('00000000-0000-0000-0000-000000000111', 'Kreis Lichtenberg', 'KV', '00000000-0000-0000-0000-000000000011'),
+    ('00000000-0000-0000-0000-000000001111', 'Abt. Friedrichsfelde/Rummelsburg', 'OV', '00000000-0000-0000-0000-000000000111'),
+    ('00000000-0000-0000-0000-000000001112', 'Abt. Karlshorst', 'OV', '00000000-0000-0000-0000-000000000111')
+on conflict (id) do nothing;
+
+insert into konto.person (id, anzeigename, art) values
+    ('2b1d6a1e-6f0e-4d7a-9a51-0c6f3c1f9a01', 'Helga Meier', 'MITGLIED'),
+    ('7c3e2f10-1b8d-4c55-8f0e-5d2a9b7c4e02', 'Mehmet Yılmaz', 'MITGLIED'),
+    ('4f9a8b21-3c6d-4e70-b1a2-6e5f4d3c2b03', 'Jana Krüger', 'MITGLIED'),
+    ('9e8d7c65-4b3a-4219-8f7e-1a2b3c4d5e04', 'Lea Schulz', 'MITGLIED'),
+    ('1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c05', 'Tom Becker', 'UNTERSTUETZER')
+on conflict (id) do nothing;
+
+insert into konto.rolle (person_id, gliederung_id, rolle) values
+    ('2b1d6a1e-6f0e-4d7a-9a51-0c6f3c1f9a01', '00000000-0000-0000-0000-000000001111', 'MITGLIED'),
+    ('2b1d6a1e-6f0e-4d7a-9a51-0c6f3c1f9a01', '00000000-0000-0000-0000-000000000111', 'KOORDINATION'),
+    ('2b1d6a1e-6f0e-4d7a-9a51-0c6f3c1f9a01', '00000000-0000-0000-0000-000000000011', 'MITGLIED'),
+    ('7c3e2f10-1b8d-4c55-8f0e-5d2a9b7c4e02', '00000000-0000-0000-0000-000000001111', 'MITGLIED'),
+    ('4f9a8b21-3c6d-4e70-b1a2-6e5f4d3c2b03', '00000000-0000-0000-0000-000000000011', 'KAMPAGNENLEITUNG'),
+    ('9e8d7c65-4b3a-4219-8f7e-1a2b3c4d5e04', '00000000-0000-0000-0000-000000001112', 'MITGLIED'),
+    ('1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c05', '00000000-0000-0000-0000-000000001111', 'UNTERSTUETZER')
+on conflict do nothing;
