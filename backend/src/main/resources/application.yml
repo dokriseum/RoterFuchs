@@ -5,6 +5,9 @@ spring:
     url: jdbc:postgresql://localhost:5432/wahlkampf
     username: wahlkampf
     password: wahlkampf
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
   security:
     oauth2:
       resourceserver:
