@@ -26,7 +26,8 @@ class AktionRepository(private val jdbc: JdbcClient) {
             insert into aktion.aktion (id, gliederung_id, typ, titel, ort_text, ort, beginn, ende, treffpunkt,
                 personen_benoetigt, material, ansprechperson_id, sichtbarkeit, angelegt_von)
             values (:id, :g, :typ, :titel, :ortText,
-                case when :lat is null then null else st_setsrid(st_makepoint(:lon, :lat), 4326)::geography end,
+                case when cast(:lat as float8) is null then null
+                    else st_setsrid(st_makepoint(:lon, :lat), 4326)::geography end,
                 :beginn, :ende, :treffpunkt, :personen, :material, :ansprech, :sicht, :von)
             """
         )
@@ -62,14 +63,14 @@ class AktionRepository(private val jdbc: JdbcClient) {
         return id
     }
 
-    fun finde(id: UUID): Aktion? = jdbc.sql("select $spalten from aktion.aktion a where a.id = :id")
+    fun finde(id: UUID, person: UUID? = null): Aktion? = jdbc.sql("select $spalten from aktion.aktion a where a.id = :id")
         .param("id", id)
         .query { rs, _ -> aktion(rs) }
         .optional()
-        .map { it.copy(schichten = schichten(id)) }
+        .map { it.copy(schichten = schichten(id, person)) }
         .orElse(null)
 
-    fun inGliederungen(gliederungen: Set<UUID>, von: Instant, bis: Instant): List<Aktion> {
+    fun inGliederungen(gliederungen: Set<UUID>, von: Instant, bis: Instant, person: UUID? = null): List<Aktion> {
         if (gliederungen.isEmpty()) return emptyList()
         val liste = jdbc.sql(
             """
@@ -83,19 +84,29 @@ class AktionRepository(private val jdbc: JdbcClient) {
             .param("bis", Timestamp.from(bis))
             .query { rs, _ -> aktion(rs) }
             .list()
-        return liste.map { it.copy(schichten = schichten(it.id)) }
+        return liste.map { it.copy(schichten = schichten(it.id, person)) }
     }
 
-    private fun schichten(aktionId: UUID): List<Schicht> = jdbc.sql(
-        "select id, beginn, ende, plaetze from aktion.schicht where aktion_id = :a order by beginn"
+    private fun schichten(aktionId: UUID, person: UUID?): List<Schicht> = jdbc.sql(
+        """
+        select s.id, s.beginn, s.ende, s.plaetze,
+            (select count(*) from aktion.teilnahme t where t.schicht_id = s.id and t.status = 'ANGEMELDET') as angemeldet,
+            (select count(*) from aktion.teilnahme t where t.schicht_id = s.id and t.status = 'WARTELISTE') as warteliste,
+            (select t.status from aktion.teilnahme t where t.schicht_id = s.id and t.person_id = :p) as mein_status
+        from aktion.schicht s where s.aktion_id = :a order by s.beginn
+        """
     )
         .param("a", aktionId)
+        .param("p", person)
         .query { rs, _ ->
             Schicht(
                 rs.getObject("id", UUID::class.java),
                 rs.getTimestamp("beginn").toInstant(),
                 rs.getTimestamp("ende").toInstant(),
                 rs.getInt("plaetze"),
+                rs.getInt("angemeldet"),
+                rs.getInt("warteliste"),
+                rs.getString("mein_status")?.let { TeilnahmeStatus.valueOf(it) },
             )
         }
         .list()

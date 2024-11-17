@@ -9,11 +9,16 @@ enum class Sichtbarkeit { GLIEDERUNG, PARTEIWEIT, OEFFENTLICH }
 
 data class Ort(val lat: Double, val lon: Double)
 
+enum class TeilnahmeStatus { ANGEMELDET, WARTELISTE }
+
 data class Schicht(
     val id: UUID,
     val beginn: Instant,
     val ende: Instant,
     val plaetze: Int,
+    val angemeldet: Int = 0,
+    val warteliste: Int = 0,
+    val meinStatus: TeilnahmeStatus? = null,
 )
 
 data class Aktion(

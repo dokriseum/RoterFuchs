@@ -6,6 +6,7 @@ import de.roterfuchs.wahlkampf.konto.personId
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -23,6 +24,7 @@ import java.util.UUID
 @RequestMapping("/api/aktionen")
 class AktionController(
     private val repo: AktionRepository,
+    private val teilnahmen: Teilnahmen,
     private val konten: Konten,
 ) {
 
@@ -36,13 +38,30 @@ class AktionController(
         val p = jwt.personId()
         val mitglied = konten.hatRolle(p, gliederung, Rolle.MITGLIED, Rolle.KOORDINATION, Rolle.KAMPAGNENLEITUNG)
         val start = von ?: Instant.now().truncatedTo(ChronoUnit.DAYS)
-        val alle = repo.inGliederungen(konten.gliederungenMitUnterbau(listOf(gliederung)), start, bis ?: start.plus(60, ChronoUnit.DAYS))
+        val alle = repo.inGliederungen(
+            konten.gliederungenMitUnterbau(listOf(gliederung)),
+            start,
+            bis ?: start.plus(60, ChronoUnit.DAYS),
+            p,
+        )
         return if (mitglied) alle else alle.filter { it.sichtbarkeit == Sichtbarkeit.OEFFENTLICH }
     }
 
     @GetMapping("/{id}")
-    fun eine(@PathVariable id: UUID): Aktion =
-        repo.finde(id) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+    fun eine(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): Aktion =
+        repo.finde(id, jwt.personId()) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+
+    @PostMapping("/{id}/schichten/{schicht}/teilnahme")
+    fun anmelden(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @PathVariable schicht: UUID): Aktion {
+        teilnahmen.anmelden(schicht, jwt.personId())
+        return eine(jwt, id)
+    }
+
+    @DeleteMapping("/{id}/schichten/{schicht}/teilnahme")
+    fun abmelden(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @PathVariable schicht: UUID): Aktion {
+        teilnahmen.abmelden(schicht, jwt.personId())
+        return eine(jwt, id)
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -52,6 +71,6 @@ class AktionController(
         }
         if (!neu.ende.isAfter(neu.beginn)) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Ende vor Beginn")
         val id = repo.anlegen(neu, jwt.personId())
-        return repo.finde(id)!!
+        return repo.finde(id, jwt.personId())!!
     }
 }
