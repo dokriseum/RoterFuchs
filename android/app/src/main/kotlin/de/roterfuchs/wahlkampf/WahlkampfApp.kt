@@ -1,0 +1,86 @@
+package de.roterfuchs.wahlkampf
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import de.roterfuchs.wahlkampf.design.GrosserTitel
+import de.roterfuchs.wahlkampf.design.Tab
+import de.roterfuchs.wahlkampf.design.TabLeiste
+import de.roterfuchs.wahlkampf.design.Wahlkampf
+import kotlinx.serialization.Serializable
+
+@Serializable object HeuteZiel
+@Serializable object KarteZiel
+@Serializable object AktionenZiel
+@Serializable object KontakteZiel
+@Serializable object MehrZiel
+
+private val tabs = listOf(
+    Tab("Heute", Icons.Outlined.Home) to HeuteZiel,
+    Tab("Karte", Icons.Outlined.Map) to KarteZiel,
+    Tab("Aktionen", Icons.Outlined.CalendarMonth) to AktionenZiel,
+    Tab("Kontakte", Icons.Outlined.Groups) to KontakteZiel,
+    Tab("Mehr", Icons.Outlined.MoreHoriz) to MehrZiel,
+)
+
+@Composable
+fun WahlkampfApp() {
+    val nav = rememberNavController()
+    val eintrag by nav.currentBackStackEntryAsState()
+    val aktiv = tabs.indexOfFirst { (_, ziel) -> eintrag?.destination?.hasRoute(ziel::class) == true }
+
+    Scaffold(
+        containerColor = Wahlkampf.farben.hintergrund,
+        bottomBar = {
+            if (aktiv >= 0) {
+                TabLeiste(tabs.map { it.first }, aktiv, onWahl = { i ->
+                    nav.navigate(tabs[i].second) {
+                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                })
+            }
+        },
+    ) { innen ->
+        NavHost(
+            nav,
+            startDestination = HeuteZiel,
+            modifier = Modifier.padding(innen).background(Wahlkampf.farben.hintergrund),
+        ) {
+            composable<HeuteZiel> { Platzhalter("Heute") }
+            composable<KarteZiel> { Platzhalter("Karte") }
+            composable<AktionenZiel> { Platzhalter("Aktionen") }
+            composable<KontakteZiel> { Platzhalter("Kontakte") }
+            composable<MehrZiel> { Platzhalter("Mehr") }
+        }
+    }
+}
+
+@Composable
+private fun Platzhalter(titel: String) {
+    Box(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp)) {
+        GrosserTitel(titel)
+        Text("kommt noch", color = Wahlkampf.farben.text2, modifier = Modifier.padding(top = 72.dp))
+    }
+}
