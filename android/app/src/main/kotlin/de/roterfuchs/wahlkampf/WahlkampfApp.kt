@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -27,8 +28,12 @@ import de.roterfuchs.wahlkampf.design.GrosserTitel
 import de.roterfuchs.wahlkampf.design.Tab
 import de.roterfuchs.wahlkampf.design.TabLeiste
 import de.roterfuchs.wahlkampf.design.Wahlkampf
+import de.roterfuchs.wahlkampf.start.AnmeldungScreen
+import de.roterfuchs.wahlkampf.start.GliederungScreen
 import kotlinx.serialization.Serializable
 
+@Serializable object AnmeldungZiel
+@Serializable object GliederungZiel
 @Serializable object HeuteZiel
 @Serializable object KarteZiel
 @Serializable object AktionenZiel
@@ -44,10 +49,17 @@ private val tabs = listOf(
 )
 
 @Composable
-fun WahlkampfApp() {
+fun WahlkampfApp(container: AppContainer) {
+    val angemeldet by container.sitzung.angemeldet.collectAsState()
+    if (!angemeldet) {
+        AnmeldungScreen(container.anmeldung, ohneKonto = { /* TODO B10 */ })
+        return
+    }
+
     val nav = rememberNavController()
     val eintrag by nav.currentBackStackEntryAsState()
     val aktiv = tabs.indexOfFirst { (_, ziel) -> eintrag?.destination?.hasRoute(ziel::class) == true }
+    val start: Any = if (container.sitzung.gliederungId == null) GliederungZiel else HeuteZiel
 
     Scaffold(
         containerColor = Wahlkampf.farben.hintergrund,
@@ -65,9 +77,20 @@ fun WahlkampfApp() {
     ) { innen ->
         NavHost(
             nav,
-            startDestination = HeuteZiel,
+            startDestination = start,
             modifier = Modifier.padding(innen).background(Wahlkampf.farben.hintergrund),
         ) {
+            composable<GliederungZiel> {
+                GliederungScreen(
+                    container.konto,
+                    container.sitzung.gliederungId,
+                    zurueck = { if (!nav.popBackStack()) container.sitzung.abmelden() },
+                    weiter = { id ->
+                        container.sitzung.gliederungId = id
+                        nav.navigate(HeuteZiel) { popUpTo(0) }
+                    },
+                )
+            }
             composable<HeuteZiel> { Platzhalter("Heute") }
             composable<KarteZiel> { Platzhalter("Karte") }
             composable<AktionenZiel> { Platzhalter("Aktionen") }

@@ -12,7 +12,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             WahlkampfTheme {
-                WahlkampfApp()
+                WahlkampfApp((application as WahlkampfApplication).container)
             }
         }
     }

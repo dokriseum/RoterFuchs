@@ -23,3 +23,4 @@ dependencyResolutionManagement {
 rootProject.name = "Wahlkampf"
 include(":app")
 include(":core:design")
+include(":core:data")
