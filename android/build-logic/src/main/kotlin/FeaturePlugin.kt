@@ -12,6 +12,7 @@ class FeaturePlugin : Plugin<Project> {
         val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
         dependencies {
             add("implementation", project(":core:design"))
+            add("implementation", project(":core:data"))
             add("implementation", libs.findLibrary("androidx-lifecycle-runtime-compose").get())
             add("implementation", libs.findLibrary("androidx-lifecycle-viewmodel-compose").get())
             add("implementation", libs.findLibrary("androidx-navigation-compose").get())

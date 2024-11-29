@@ -24,3 +24,4 @@ rootProject.name = "Wahlkampf"
 include(":app")
 include(":core:design")
 include(":core:data")
+include(":feature:aktionen")

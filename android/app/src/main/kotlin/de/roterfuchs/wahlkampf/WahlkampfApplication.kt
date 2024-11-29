@@ -1,6 +1,7 @@
 package de.roterfuchs.wahlkampf
 
 import android.app.Application
+import de.roterfuchs.wahlkampf.data.AktionenRepository
 import de.roterfuchs.wahlkampf.data.Anmeldung
 import de.roterfuchs.wahlkampf.data.Api
 import de.roterfuchs.wahlkampf.data.KontoRepository
@@ -22,4 +23,5 @@ class AppContainer(app: Application) {
     val api = Api(sitzung)
     val anmeldung = Anmeldung(sitzung)
     val konto = KontoRepository(api)
+    val aktionen = AktionenRepository(api)
 }

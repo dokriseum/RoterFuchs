@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -24,10 +25,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import de.roterfuchs.wahlkampf.aktionen.AktionenScreen
+import de.roterfuchs.wahlkampf.data.Ich
 import de.roterfuchs.wahlkampf.design.GrosserTitel
 import de.roterfuchs.wahlkampf.design.Tab
 import de.roterfuchs.wahlkampf.design.TabLeiste
 import de.roterfuchs.wahlkampf.design.Wahlkampf
+import de.roterfuchs.wahlkampf.heute.HeuteScreen
 import de.roterfuchs.wahlkampf.start.AnmeldungScreen
 import de.roterfuchs.wahlkampf.start.GliederungScreen
 import kotlinx.serialization.Serializable
@@ -60,6 +64,8 @@ fun WahlkampfApp(container: AppContainer) {
     val eintrag by nav.currentBackStackEntryAsState()
     val aktiv = tabs.indexOfFirst { (_, ziel) -> eintrag?.destination?.hasRoute(ziel::class) == true }
     val start: Any = if (container.sitzung.gliederungId == null) GliederungZiel else HeuteZiel
+    val gliederung = container.sitzung.gliederungId.orEmpty()
+    val ich by produceState<Ich?>(null, angemeldet) { value = runCatching { container.konto.ich() }.getOrNull() }
 
     Scaffold(
         containerColor = Wahlkampf.farben.hintergrund,
@@ -91,9 +97,28 @@ fun WahlkampfApp(container: AppContainer) {
                     },
                 )
             }
-            composable<HeuteZiel> { Platzhalter("Heute") }
+            composable<HeuteZiel> {
+                HeuteScreen(
+                    vorname = ich?.name?.substringBefore(' '),
+                    aktionen = container.aktionen,
+                    gliederung = gliederung,
+                    oeffnen = { /* TODO Detail */ },
+                    plakatSetzen = { nav.navigate(KarteZiel) },
+                    spontan = { },
+                    haustuer = { },
+                    anliegen = { },
+                )
+            }
             composable<KarteZiel> { Platzhalter("Karte") }
-            composable<AktionenZiel> { Platzhalter("Aktionen") }
+            composable<AktionenZiel> {
+                AktionenScreen(
+                    container.aktionen,
+                    gliederung,
+                    darfAnlegen = ich?.rollen.orEmpty().any { it.rolle == "KOORDINATION" || it.rolle == "KAMPAGNENLEITUNG" },
+                    oeffnen = { },
+                    neu = { },
+                )
+            }
             composable<KontakteZiel> { Platzhalter("Kontakte") }
             composable<MehrZiel> { Platzhalter("Mehr") }
         }
