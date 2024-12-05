@@ -53,6 +53,17 @@ fun AktionenScreen(
 ) {
     val vm: AktionenViewModel = viewModel { AktionenViewModel(repo, gliederung) }
     val z by vm.zustand.collectAsStateWithLifecycle()
+    AktionenInhalt(z, darfAnlegen, oeffnen, neu, vm::filtern)
+}
+
+@Composable
+fun AktionenInhalt(
+    z: AktionenZustand,
+    darfAnlegen: Boolean,
+    oeffnen: (String) -> Unit,
+    neu: () -> Unit,
+    filtern: (AktionsTyp?) -> Unit,
+) {
     val f = Wahlkampf.farben
 
     LazyColumn(
@@ -68,7 +79,7 @@ fun AktionenScreen(
                     ) { Text("+ Neu") }
                 }
             }
-            Filter(z.filter, vm::filtern)
+            Filter(z.filter, filtern)
         }
         if (z.laedt) item { CircularProgressIndicator(color = f.rot, modifier = Modifier.padding(24.dp)) }
         z.fehler?.let { item { Hinweis("Aktionen konnten nicht geladen werden.", HinweisArt.WARNUNG) } }

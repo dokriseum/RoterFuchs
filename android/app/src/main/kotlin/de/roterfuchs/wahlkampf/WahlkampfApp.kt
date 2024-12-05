@@ -17,6 +17,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.toRoute
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -25,7 +29,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import de.roterfuchs.wahlkampf.aktionen.AktionDetailScreen
 import de.roterfuchs.wahlkampf.aktionen.AktionenScreen
+import de.roterfuchs.wahlkampf.aktionen.AngemeldetScreen
+import de.roterfuchs.wahlkampf.data.Aktion
 import de.roterfuchs.wahlkampf.data.Ich
 import de.roterfuchs.wahlkampf.design.GrosserTitel
 import de.roterfuchs.wahlkampf.design.Tab
@@ -43,6 +50,8 @@ import kotlinx.serialization.Serializable
 @Serializable object AktionenZiel
 @Serializable object KontakteZiel
 @Serializable object MehrZiel
+@Serializable data class AktionZiel(val id: String)
+@Serializable data class AngemeldetZiel(val aktion: String, val schicht: String)
 
 private val tabs = listOf(
     Tab("Heute", Icons.Outlined.Home) to HeuteZiel,
@@ -61,6 +70,8 @@ fun WahlkampfApp(container: AppContainer) {
     }
 
     val nav = rememberNavController()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val eintrag by nav.currentBackStackEntryAsState()
     val aktiv = tabs.indexOfFirst { (_, ziel) -> eintrag?.destination?.hasRoute(ziel::class) == true }
     val start: Any = if (container.sitzung.gliederungId == null) GliederungZiel else HeuteZiel
@@ -102,7 +113,7 @@ fun WahlkampfApp(container: AppContainer) {
                     vorname = ich?.name?.substringBefore(' '),
                     aktionen = container.aktionen,
                     gliederung = gliederung,
-                    oeffnen = { /* TODO Detail */ },
+                    oeffnen = { nav.navigate(AktionZiel(it)) },
                     plakatSetzen = { nav.navigate(KarteZiel) },
                     spontan = { },
                     haustuer = { },
@@ -115,9 +126,39 @@ fun WahlkampfApp(container: AppContainer) {
                     container.aktionen,
                     gliederung,
                     darfAnlegen = ich?.rollen.orEmpty().any { it.rolle == "KOORDINATION" || it.rolle == "KAMPAGNENLEITUNG" },
-                    oeffnen = { },
+                    oeffnen = { nav.navigate(AktionZiel(it)) },
                     neu = { },
                 )
+            }
+            composable<AktionZiel> { e ->
+                val ziel = e.toRoute<AktionZiel>()
+                AktionDetailScreen(
+                    container.aktionen,
+                    ziel.id,
+                    zurueck = { nav.popBackStack() },
+                    inKalender = { inKalender(context, it) },
+                    angemeldet = { a, s -> nav.navigate(AngemeldetZiel(a.id, s.id)) },
+                )
+            }
+            composable<AngemeldetZiel> { e ->
+                val ziel = e.toRoute<AngemeldetZiel>()
+                val aktion by produceState<Aktion?>(null) { value = runCatching { container.aktionen.eine(ziel.aktion) }.getOrNull() }
+                val a = aktion
+                val s = a?.schichten?.find { it.id == ziel.schicht }
+                if (a != null && s != null) {
+                    AngemeldetScreen(
+                        a, s,
+                        zurueck = { nav.popBackStack() },
+                        inKalender = { inKalender(context, a) },
+                        abmelden = {
+                            scope.launch {
+                                runCatching { container.aktionen.abmelden(a.id, s.id) }
+                                nav.popBackStack()
+                            }
+                        },
+                        fertig = { nav.popBackStack(AktionenZiel, inclusive = false) || nav.popBackStack() },
+                    )
+                }
             }
             composable<KontakteZiel> { Platzhalter("Kontakte") }
             composable<MehrZiel> { Platzhalter("Mehr") }

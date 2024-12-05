@@ -1,0 +1,71 @@
+package de.roterfuchs.wahlkampf.aktionen
+
+import app.cash.paparazzi.DeviceConfig
+import app.cash.paparazzi.Paparazzi
+import de.roterfuchs.wahlkampf.data.Aktion
+import de.roterfuchs.wahlkampf.data.AktionsTyp
+import de.roterfuchs.wahlkampf.data.Schicht
+import de.roterfuchs.wahlkampf.data.Sichtbarkeit
+import de.roterfuchs.wahlkampf.design.WahlkampfTheme
+import org.junit.Rule
+import org.junit.Test
+import java.time.Instant
+
+class AktionenScreenshotTest {
+
+    @get:Rule
+    val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5)
+
+    private fun t(s: String) = Instant.parse(s)
+
+    private val beispiel = listOf(
+        Aktion(
+            "1", "g", AktionsTyp.INFOSTAND, "Infostand Nöldnerplatz", "Nöldnerplatz", null,
+            t("2024-12-14T09:00:00Z"), t("2024-12-14T13:00:00Z"),
+            sichtbarkeit = Sichtbarkeit.OEFFENTLICH,
+            schichten = listOf(
+                Schicht("s1", t("2024-12-14T09:00:00Z"), t("2024-12-14T11:00:00Z"), 3, 3),
+                Schicht("s2", t("2024-12-14T11:00:00Z"), t("2024-12-14T13:00:00Z"), 3, 1),
+            ),
+        ),
+        Aktion(
+            "2", "g", AktionsTyp.VERTEILEN, "Flyer am U-Bhf. Tierpark", null, null,
+            t("2024-12-14T06:00:00Z"), t("2024-12-14T08:00:00Z"),
+            schichten = listOf(Schicht("s3", t("2024-12-14T06:00:00Z"), t("2024-12-14T08:00:00Z"), 4, 4, meinStatus = "ANGEMELDET")),
+        ),
+        Aktion(
+            "3", "g", AktionsTyp.HAUSTUER, "Haustür Kaskelkiez", null, null,
+            t("2024-12-15T13:00:00Z"), t("2024-12-15T16:00:00Z"),
+            sichtbarkeit = Sichtbarkeit.PARTEIWEIT,
+            schichten = listOf(Schicht("s4", t("2024-12-15T13:00:00Z"), t("2024-12-15T16:00:00Z"), 10, 4)),
+        ),
+    )
+
+    @Test
+    fun dunkel() = paparazzi.snapshot {
+        WahlkampfTheme(dunkel = true) {
+            AktionenInhalt(AktionenZustand(laedt = false, aktionen = beispiel), true, {}, {}, {})
+        }
+    }
+
+    @Test
+    fun detail() = paparazzi.snapshot {
+        WahlkampfTheme(dunkel = true) {
+            AktionDetailInhalt(beispiel[0].copy(treffpunkt = "Ausgang S-Bahn"), null, {}, {}, {}, {})
+        }
+    }
+
+    @Test
+    fun angemeldet() = paparazzi.snapshot {
+        WahlkampfTheme(dunkel = false) {
+            AngemeldetScreen(beispiel[0], beispiel[0].schichten[1], {}, {}, {}, {})
+        }
+    }
+
+    @Test
+    fun hell() = paparazzi.snapshot {
+        WahlkampfTheme(dunkel = false) {
+            AktionenInhalt(AktionenZustand(laedt = false, aktionen = beispiel), true, {}, {}, {})
+        }
+    }
+}

@@ -1,5 +1,6 @@
 plugins {
     id("wahlkampf.feature")
+    alias(libs.plugins.paparazzi)
 }
 
 android {

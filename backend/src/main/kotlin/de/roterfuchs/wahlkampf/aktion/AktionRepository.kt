@@ -87,6 +87,19 @@ class AktionRepository(private val jdbc: JdbcClient) {
         return liste.map { it.copy(schichten = schichten(it.id, person)) }
     }
 
+    fun vonPerson(person: UUID): List<Aktion> = jdbc.sql(
+        """
+        select distinct $spalten from aktion.aktion a
+        join aktion.schicht s on s.aktion_id = a.id
+        join aktion.teilnahme t on t.schicht_id = s.id
+        where t.person_id = :p and a.ende > now() - interval '30 days'
+        order by a.beginn
+        """
+    )
+        .param("p", person)
+        .query { rs, _ -> aktion(rs) }
+        .list()
+
     private fun schichten(aktionId: UUID, person: UUID?): List<Schicht> = jdbc.sql(
         """
         select s.id, s.beginn, s.ende, s.plaetze,
