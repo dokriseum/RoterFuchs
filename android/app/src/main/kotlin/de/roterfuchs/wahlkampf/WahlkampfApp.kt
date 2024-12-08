@@ -77,6 +77,7 @@ fun WahlkampfApp(container: AppContainer) {
     val start: Any = if (container.sitzung.gliederungId == null) GliederungZiel else HeuteZiel
     val gliederung = container.sitzung.gliederungId.orEmpty()
     val ich by produceState<Ich?>(null, angemeldet) { value = runCatching { container.konto.ich() }.getOrNull() }
+    val wartend by container.abgleich.ausstehend.collectAsState(emptyList())
 
     Scaffold(
         containerColor = Wahlkampf.farben.hintergrund,
@@ -111,6 +112,7 @@ fun WahlkampfApp(container: AppContainer) {
             composable<HeuteZiel> {
                 HeuteScreen(
                     vorname = ich?.name?.substringBefore(' '),
+                    wartend = wartend.size,
                     aktionen = container.aktionen,
                     gliederung = gliederung,
                     oeffnen = { nav.navigate(AktionZiel(it)) },

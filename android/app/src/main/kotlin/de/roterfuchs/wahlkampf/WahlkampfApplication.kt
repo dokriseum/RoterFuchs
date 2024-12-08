@@ -1,16 +1,21 @@
 package de.roterfuchs.wahlkampf
 
 import android.app.Application
+import de.roterfuchs.wahlkampf.data.Abgleich
+import de.roterfuchs.wahlkampf.data.AbgleichQuelle
 import de.roterfuchs.wahlkampf.data.AktionenRepository
 import de.roterfuchs.wahlkampf.data.Anmeldung
 import de.roterfuchs.wahlkampf.data.Api
 import de.roterfuchs.wahlkampf.data.KontoRepository
 import de.roterfuchs.wahlkampf.data.Sitzung
+import de.roterfuchs.wahlkampf.data.lokal.WahlkampfDb
 
-class WahlkampfApplication : Application() {
+class WahlkampfApplication : Application(), AbgleichQuelle {
 
     lateinit var container: AppContainer
         private set
+
+    override val abgleich get() = container.abgleich
 
     override fun onCreate() {
         super.onCreate()
@@ -22,6 +27,8 @@ class AppContainer(app: Application) {
     val sitzung = Sitzung(app)
     val api = Api(sitzung)
     val anmeldung = Anmeldung(sitzung)
+    val db = WahlkampfDb.oeffnen(app)
+    val abgleich = Abgleich(app, db)
     val konto = KontoRepository(api)
-    val aktionen = AktionenRepository(api)
+    val aktionen = AktionenRepository(api, db, abgleich)
 }

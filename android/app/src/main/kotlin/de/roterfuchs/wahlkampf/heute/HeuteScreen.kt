@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FlashOn
 import androidx.compose.material.icons.outlined.MeetingRoom
+import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +40,8 @@ import de.roterfuchs.wahlkampf.data.AktionenRepository
 import de.roterfuchs.wahlkampf.data.berlin
 import de.roterfuchs.wahlkampf.design.Abschnitt
 import de.roterfuchs.wahlkampf.design.Gruppe
+import de.roterfuchs.wahlkampf.design.Hinweis
+import de.roterfuchs.wahlkampf.design.HinweisArt
 import de.roterfuchs.wahlkampf.design.SymbolKachel
 import de.roterfuchs.wahlkampf.design.Trenner
 import de.roterfuchs.wahlkampf.design.Wahlkampf
@@ -54,6 +57,7 @@ private fun gruss(): String = when (LocalTime.now(berlin).hour) {
 @Composable
 fun HeuteScreen(
     vorname: String?,
+    wartend: Int,
     aktionen: AktionenRepository,
     gliederung: String,
     oeffnen: (String) -> Unit,
@@ -85,6 +89,14 @@ fun HeuteScreen(
             color = f.text,
             modifier = Modifier.padding(vertical = 12.dp),
         )
+        if (wartend > 0) {
+            Hinweis(
+                "Offline · $wartend ${if (wartend == 1) "Eintrag wartet" else "Einträge warten"} auf Netz",
+                HinweisArt.WARNUNG,
+                symbol = Icons.Outlined.WifiOff,
+            )
+            Spacer(Modifier.height(12.dp))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Kachel("Plakat setzen", Icons.Outlined.Description, plakatSetzen, Modifier.weight(1f))
             Kachel("Spontan­aktion", Icons.Outlined.FlashOn, spontan, Modifier.weight(1f))

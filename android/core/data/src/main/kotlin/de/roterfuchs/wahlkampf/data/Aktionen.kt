@@ -6,7 +6,12 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import de.roterfuchs.wahlkampf.data.lokal.AktionEintrag
+import de.roterfuchs.wahlkampf.data.lokal.WahlkampfDb
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import java.io.IOException
 import java.time.Instant
 
 @Serializable
@@ -57,22 +62,48 @@ data class Aktion(
     val binDabei get() = schichten.any { it.meinStatus != null }
 }
 
-class AktionenRepository(private val api: Api) {
+class AktionenRepository(private val api: Api, private val db: WahlkampfDb, private val abgleich: Abgleich) {
 
-    suspend fun liste(gliederung: String, von: Instant? = null): List<Aktion> = with(api) {
-        client.get("api/aktionen") {
-            mitToken()
-            parameter("gliederung", gliederung)
-            if (von != null) parameter("von", von.toString())
-        }.body()
+    init {
+        abgleich.sender["ANMELDEN"] = Sender { e ->
+            val (a, s) = e.ziel.split("/")
+            with(api) { client.post("api/aktionen/$a/schichten/$s/teilnahme") { mitToken() } }
+        }
     }
 
-    suspend fun eine(id: String): Aktion = with(api) {
-        client.get("api/aktionen/$id") { mitToken() }.body()
+    suspend fun liste(gliederung: String, von: Instant? = null): List<Aktion> {
+        return try {
+            val l: List<Aktion> = with(api) {
+                client.get("api/aktionen") {
+                    mitToken()
+                    parameter("gliederung", gliederung)
+                    if (von != null) parameter("von", von.toString())
+                }.body()
+            }
+            db.aktionen().ersetzen(gliederung, l.map { AktionEintrag(it.id, gliederung, it.beginn.toEpochMilli(), json.encodeToString(it)) })
+            l
+        } catch (e: IOException) {
+            db.aktionen().liste(gliederung).map { json.decodeFromString<Aktion>(it.json) }
+        }
     }
 
-    suspend fun anmelden(aktion: String, schicht: String): Aktion = with(api) {
-        client.post("api/aktionen/$aktion/schichten/$schicht/teilnahme") { mitToken() }.body()
+    suspend fun eine(id: String): Aktion = try {
+        with(api) { client.get("api/aktionen/$id") { mitToken() }.body() }
+    } catch (e: IOException) {
+        db.aktionen().eine(id)?.let { json.decodeFromString<Aktion>(it.json) } ?: throw e
+    }
+
+    /** Ohne Netz wird die Anmeldung gemerkt und die Anzeige schon mal angepasst. */
+    suspend fun anmelden(aktion: String, schicht: String): Aktion = try {
+        with(api) { client.post("api/aktionen/$aktion/schichten/$schicht/teilnahme") { mitToken() }.body() }
+    } catch (e: IOException) {
+        abgleich.merken("ANMELDEN", "$aktion/$schicht")
+        val alt = eine(aktion)
+        alt.copy(
+            schichten = alt.schichten.map {
+                if (it.id == schicht) it.copy(meinStatus = "ANGEMELDET", angemeldet = it.angemeldet + 1) else it
+            },
+        )
     }
 
     suspend fun abmelden(aktion: String, schicht: String): Aktion = with(api) {
