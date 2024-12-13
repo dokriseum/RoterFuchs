@@ -4,6 +4,7 @@ import android.app.Application
 import de.roterfuchs.wahlkampf.data.Abgleich
 import de.roterfuchs.wahlkampf.data.AbgleichQuelle
 import de.roterfuchs.wahlkampf.data.AktionenRepository
+import de.roterfuchs.wahlkampf.data.PlakatRepository
 import de.roterfuchs.wahlkampf.data.Anmeldung
 import de.roterfuchs.wahlkampf.data.Api
 import de.roterfuchs.wahlkampf.data.KontoRepository
@@ -31,4 +32,5 @@ class AppContainer(app: Application) {
     val abgleich = Abgleich(app, db)
     val konto = KontoRepository(api)
     val aktionen = AktionenRepository(api, db, abgleich)
+    val plakate = PlakatRepository(api)
 }

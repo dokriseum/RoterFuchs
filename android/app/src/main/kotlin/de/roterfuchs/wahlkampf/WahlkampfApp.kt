@@ -39,6 +39,7 @@ import de.roterfuchs.wahlkampf.design.Tab
 import de.roterfuchs.wahlkampf.design.TabLeiste
 import de.roterfuchs.wahlkampf.design.Wahlkampf
 import de.roterfuchs.wahlkampf.heute.HeuteScreen
+import de.roterfuchs.wahlkampf.plakate.PlakatKarteScreen
 import de.roterfuchs.wahlkampf.start.AnmeldungScreen
 import de.roterfuchs.wahlkampf.start.GliederungScreen
 import kotlinx.serialization.Serializable
@@ -122,7 +123,15 @@ fun WahlkampfApp(container: AppContainer) {
                     anliegen = { },
                 )
             }
-            composable<KarteZiel> { Platzhalter("Karte") }
+            composable<KarteZiel> {
+                PlakatKarteScreen(
+                    container.plakate,
+                    gliederung,
+                    setzen = { },
+                    abhaengen = { },
+                    material = { },
+                )
+            }
             composable<AktionenZiel> {
                 AktionenScreen(
                     container.aktionen,
