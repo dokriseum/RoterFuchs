@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import de.roterfuchs.wahlkampf.data.Format
+import de.roterfuchs.wahlkampf.data.Motiv
 import de.roterfuchs.wahlkampf.data.Plakat
 import de.roterfuchs.wahlkampf.data.PlakatStatus
 import de.roterfuchs.wahlkampf.data.Traeger
@@ -41,6 +42,31 @@ class KarteScreenshotTest {
                     KartenUeberlagerung(KartenZustand(plakate), {}, {}, {}, {}, {}, {})
                 }
             }
+        }
+    }
+
+    private val motive = listOf(
+        Motiv("a", "Motiv A", "Gesicht Wahlkreis"),
+        Motiv("b", "Motiv B", "Mieten"),
+        Motiv("c", "Motiv C", "Wählen gehen"),
+    )
+
+    @Test
+    fun position() = paparazzi.snapshot {
+        WahlkampfTheme(dunkel = true) {
+            PositionInhalt(
+                SetzenZustand(lat = 52.5, lon = 13.5, genauigkeit = 4f, adresse = "Alt-Friedrichsfelde 60"),
+                karte = { Box(Modifier.fillMaxSize()) },
+                zurueck = {},
+                passt = {},
+            )
+        }
+    }
+
+    @Test
+    fun angaben() = paparazzi.snapshot {
+        WahlkampfTheme(dunkel = false) {
+            AngabenInhalt(SetzenZustand(schritt = 2, motive = motive, motiv = motive[0]), {}, {}, {}, {}, {})
         }
     }
 }

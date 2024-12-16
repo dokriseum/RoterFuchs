@@ -40,6 +40,7 @@ import de.roterfuchs.wahlkampf.design.TabLeiste
 import de.roterfuchs.wahlkampf.design.Wahlkampf
 import de.roterfuchs.wahlkampf.heute.HeuteScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatKarteScreen
+import de.roterfuchs.wahlkampf.plakate.PlakatSetzenScreen
 import de.roterfuchs.wahlkampf.start.AnmeldungScreen
 import de.roterfuchs.wahlkampf.start.GliederungScreen
 import kotlinx.serialization.Serializable
@@ -51,6 +52,7 @@ import kotlinx.serialization.Serializable
 @Serializable object AktionenZiel
 @Serializable object KontakteZiel
 @Serializable object MehrZiel
+@Serializable object PlakatSetzenZiel
 @Serializable data class AktionZiel(val id: String)
 @Serializable data class AngemeldetZiel(val aktion: String, val schicht: String)
 
@@ -127,9 +129,17 @@ fun WahlkampfApp(container: AppContainer) {
                 PlakatKarteScreen(
                     container.plakate,
                     gliederung,
-                    setzen = { },
+                    setzen = { nav.navigate(PlakatSetzenZiel) },
                     abhaengen = { },
                     material = { },
+                )
+            }
+            composable<PlakatSetzenZiel> {
+                PlakatSetzenScreen(
+                    container.plakate,
+                    gliederung,
+                    abbrechen = { nav.popBackStack() },
+                    fertig = { nav.popBackStack() },
                 )
             }
             composable<AktionenZiel> {

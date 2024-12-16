@@ -32,5 +32,5 @@ class AppContainer(app: Application) {
     val abgleich = Abgleich(app, db)
     val konto = KontoRepository(api)
     val aktionen = AktionenRepository(api, db, abgleich)
-    val plakate = PlakatRepository(api)
+    val plakate = PlakatRepository(api, abgleich)
 }

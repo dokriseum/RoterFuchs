@@ -3,8 +3,14 @@ package de.roterfuchs.wahlkampf.data
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import java.io.IOException
 import java.time.Instant
+import java.util.UUID
 
 @Serializable
 enum class Format(val text: String) { A1("A1"), A0("A0"), DREIECKSTAENDER("Dreieckständer"), GROSSFLAECHE("Großfläche") }
@@ -38,7 +44,26 @@ data class Plakat(
     @Serializable(InstantSerializer::class) val statusAm: Instant,
 )
 
-class PlakatRepository(private val api: Api) {
+@Serializable
+data class NeuesPlakat(
+    val id: String = UUID.randomUUID().toString(),
+    val gliederungId: String,
+    val motivId: String?,
+    val format: Format,
+    val traeger: Traeger,
+    val lat: Double,
+    val lon: Double,
+    @Serializable(InstantSerializer::class) val gesetztAm: Instant = Instant.now(),
+)
+
+class PlakatRepository(private val api: Api, private val abgleich: Abgleich) {
+
+    init {
+        abgleich.sender["PLAKAT"] = Sender { e ->
+            val p = json.decodeFromString<NeuesPlakat>(e.daten)
+            with(api) { client.post("api/plakate") { mitToken(); setBody(p) } }
+        }
+    }
 
     private var motive: List<Motiv>? = null
 
@@ -53,5 +78,14 @@ class PlakatRepository(private val api: Api) {
             if (motiv != null) parameter("motiv", motiv)
             if (aelterAls != null) parameter("gesetztVor", aelterAls.toString())
         }.body()
+    }
+
+    /** @return false wenn offline gemerkt */
+    suspend fun setzen(p: NeuesPlakat): Boolean = try {
+        with(api) { client.post("api/plakate") { mitToken(); setBody(p) } }
+        true
+    } catch (e: IOException) {
+        abgleich.merken("PLAKAT", p.id, json.encodeToString(p))
+        false
     }
 }
