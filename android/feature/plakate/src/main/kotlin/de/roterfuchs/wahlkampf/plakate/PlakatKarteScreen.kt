@@ -42,13 +42,14 @@ fun PlakatKarteScreen(
     repo: PlakatRepository,
     gliederung: String,
     setzen: () -> Unit,
+    oeffnen: (String) -> Unit,
     abhaengen: () -> Unit,
     material: () -> Unit,
 ) {
     val vm: PlakateViewModel = viewModel { PlakateViewModel(repo, gliederung) }
     val z by vm.zustand.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize()) {
-        PlakatKarte(z.sichtbar, Modifier.fillMaxSize())
+        PlakatKarte(z.sichtbar, Modifier.fillMaxSize(), antippen = oeffnen)
         KartenUeberlagerung(z, vm::naechstesMotiv, vm::naechsterStatus, vm::alte, setzen, abhaengen, material)
     }
 }

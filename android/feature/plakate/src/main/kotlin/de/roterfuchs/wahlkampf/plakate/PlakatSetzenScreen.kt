@@ -101,19 +101,19 @@ class SetzenViewModel(private val repo: PlakatRepository, private val gliederung
     fun format(f: Format) = _zustand.update { it.copy(format = f) }
     fun traeger(t: Traeger) = _zustand.update { it.copy(traeger = t) }
 
-    fun speichern(fertig: (Boolean) -> Unit) {
+    fun speichern(fertig: (String, Boolean) -> Unit) {
         val z = _zustand.value
         if (z.speichert || z.lat == null || z.lon == null) return
         _zustand.update { it.copy(speichert = true) }
         viewModelScope.launch {
-            val online = repo.setzen(NeuesPlakat(gliederungId = gliederung, motivId = z.motiv?.id, format = z.format, traeger = z.traeger, lat = z.lat, lon = z.lon))
-            fertig(online)
+            val neu = NeuesPlakat(gliederungId = gliederung, motivId = z.motiv?.id, format = z.format, traeger = z.traeger, lat = z.lat, lon = z.lon)
+            fertig(neu.id, repo.setzen(neu))
         }
     }
 }
 
 @Composable
-fun PlakatSetzenScreen(repo: PlakatRepository, gliederung: String, abbrechen: () -> Unit, fertig: (Boolean) -> Unit) {
+fun PlakatSetzenScreen(repo: PlakatRepository, gliederung: String, abbrechen: () -> Unit, fertig: (id: String, online: Boolean) -> Unit) {
     val vm: SetzenViewModel = viewModel { SetzenViewModel(repo, gliederung) }
     val z by vm.zustand.collectAsStateWithLifecycle()
     val context = LocalContext.current

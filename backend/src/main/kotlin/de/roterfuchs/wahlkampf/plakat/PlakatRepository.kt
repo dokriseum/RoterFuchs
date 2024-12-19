@@ -20,7 +20,7 @@ class PlakatRepository(private val jdbc: JdbcClient) {
     private val spalten = """
         id, nummer, gliederung_id, motiv_id, format, traeger,
         st_y(position::geometry) as lat, st_x(position::geometry) as lon,
-        status, gesetzt_am, status_am
+        status, gesetzt_am, status_am, gesetzt_von
     """
 
     fun motive(): List<Motiv> = jdbc.sql("select id, name, beschreibung, ersetzt_durch from plakat.motiv where aktiv order by name")
@@ -129,5 +129,6 @@ class PlakatRepository(private val jdbc: JdbcClient) {
         status = PlakatStatus.valueOf(rs.getString("status")),
         gesetztAm = rs.getTimestamp("gesetzt_am").toInstant(),
         statusAm = rs.getTimestamp("status_am").toInstant(),
+        gesetztVon = rs.getObject("gesetzt_von", UUID::class.java),
     )
 }

@@ -22,6 +22,7 @@ import de.roterfuchs.wahlkampf.data.PlakatStatus
 import de.roterfuchs.wahlkampf.design.Wahlkampf
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
@@ -64,6 +65,8 @@ fun PlakatKarte(
     plakate: List<Plakat>,
     modifier: Modifier = Modifier,
     mitte: LatLng = friedrichsfelde,
+    zoom: Double = 14.0,
+    antippen: ((String) -> Unit)? = null,
     onKarte: (MapLibreMap) -> Unit = {},
 ) {
     if (LocalInspectionMode.current) {
@@ -97,11 +100,24 @@ fun PlakatKarte(
 
     LaunchedEffect(karte) {
         karte.getMapAsync { map ->
-            map.cameraPosition = CameraPosition.Builder().target(mitte).zoom(14.0).build()
+            map.cameraPosition = CameraPosition.Builder().target(mitte).zoom(zoom).build()
             map.uiSettings.isRotateGesturesEnabled = false
             map.setStyle(Style.Builder().fromUri(KARTENSTIL)) { s ->
                 ebenenAnlegen(s)
                 stil = s
+            }
+            if (antippen != null) {
+                map.addOnMapClickListener { punkt ->
+                    val px = map.projection.toScreenLocation(punkt)
+                    val einzeln = map.queryRenderedFeatures(px, "plakate-einzeln").firstOrNull()
+                    when {
+                        einzeln != null -> antippen(einzeln.getStringProperty("id"))
+                        map.queryRenderedFeatures(px, "plakate-cluster").isNotEmpty() ->
+                            map.animateCamera(CameraUpdateFactory.newLatLngZoom(punkt, map.cameraPosition.zoom + 2))
+                        else -> return@addOnMapClickListener false
+                    }
+                    true
+                }
             }
             onKarte(map)
         }

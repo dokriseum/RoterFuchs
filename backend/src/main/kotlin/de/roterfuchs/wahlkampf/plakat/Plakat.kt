@@ -23,6 +23,8 @@ data class Plakat(
     val status: PlakatStatus,
     val gesetztAm: Instant,
     val statusAm: Instant,
+    val gesetztVon: UUID? = null,
+    val gesetztVonName: String? = null,
 )
 
 data class NeuesPlakat(

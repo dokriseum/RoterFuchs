@@ -2,8 +2,11 @@ package de.roterfuchs.wahlkampf.data
 
 import io.ktor.client.call.body
 import io.ktor.client.request.get
+import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
+import io.ktor.client.request.put
+import io.ktor.http.HttpStatusCode
 import io.ktor.client.request.setBody
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
@@ -42,7 +45,17 @@ data class Plakat(
     val status: PlakatStatus = PlakatStatus.HAENGT,
     @Serializable(InstantSerializer::class) val gesetztAm: Instant,
     @Serializable(InstantSerializer::class) val statusAm: Instant,
+    val gesetztVonName: String? = null,
 )
+
+sealed interface StatusErgebnis {
+    data class Gespeichert(val plakat: Plakat) : StatusErgebnis
+    data class Konflikt(val aktuell: Plakat) : StatusErgebnis
+    data object Gemerkt : StatusErgebnis
+}
+
+@Serializable
+data class StatusAenderung(val status: PlakatStatus, @Serializable(InstantSerializer::class) val am: Instant = Instant.now())
 
 @Serializable
 data class NeuesPlakat(
@@ -62,6 +75,32 @@ class PlakatRepository(private val api: Api, private val abgleich: Abgleich) {
         abgleich.sender["PLAKAT"] = Sender { e ->
             val p = json.decodeFromString<NeuesPlakat>(e.daten)
             with(api) { client.post("api/plakate") { mitToken(); setBody(p) } }
+        }
+        abgleich.sender["STATUS"] = Sender { e ->
+            val a = json.decodeFromString<StatusAenderung>(e.daten)
+            with(api) { client.put("api/plakate/${e.ziel}/status") { mitToken(); setBody(a) } }
+        }
+    }
+
+    suspend fun eins(id: String): Plakat = with(api) { client.get("api/plakate/$id") { mitToken() }.body() }
+
+    suspend fun status(id: String, status: PlakatStatus, erzwingen: Boolean = false): StatusErgebnis {
+        val a = StatusAenderung(status)
+        return try {
+            val p: Plakat = with(api) {
+                client.put("api/plakate/$id/status") {
+                    mitToken()
+                    if (erzwingen) parameter("erzwingen", true)
+                    setBody(a)
+                }.body()
+            }
+            StatusErgebnis.Gespeichert(p)
+        } catch (e: ClientRequestException) {
+            if (e.response.status != HttpStatusCode.Conflict) throw e
+            StatusErgebnis.Konflikt(e.response.body())
+        } catch (e: IOException) {
+            abgleich.merken("STATUS", id, json.encodeToString(a))
+            StatusErgebnis.Gemerkt
         }
     }
 

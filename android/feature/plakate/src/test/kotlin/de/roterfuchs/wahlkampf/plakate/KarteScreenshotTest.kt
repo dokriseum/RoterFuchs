@@ -69,4 +69,20 @@ class KarteScreenshotTest {
             AngabenInhalt(SetzenZustand(schritt = 2, motive = motive, motiv = motive[0]), {}, {}, {}, {}, {})
         }
     }
+
+    @Test
+    fun status() = paparazzi.snapshot {
+        WahlkampfTheme(dunkel = true) {
+            StatusInhalt(
+                StatusZustand(
+                    plakate[0].copy(nummer = 1842, gesetztVonName = "Mehmet Yılmaz"),
+                    motive[0],
+                    "Gespeichert. Das Plakat ist für deine Abteilung sichtbar.",
+                ),
+                karte = { Box(Modifier.fillMaxSize()) },
+                aendern = {},
+                zurueck = {},
+            )
+        }
+    }
 }

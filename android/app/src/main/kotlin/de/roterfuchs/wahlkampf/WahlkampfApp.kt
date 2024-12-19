@@ -41,6 +41,7 @@ import de.roterfuchs.wahlkampf.design.Wahlkampf
 import de.roterfuchs.wahlkampf.heute.HeuteScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatKarteScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatSetzenScreen
+import de.roterfuchs.wahlkampf.plakate.PlakatStatusScreen
 import de.roterfuchs.wahlkampf.start.AnmeldungScreen
 import de.roterfuchs.wahlkampf.start.GliederungScreen
 import kotlinx.serialization.Serializable
@@ -53,6 +54,7 @@ import kotlinx.serialization.Serializable
 @Serializable object KontakteZiel
 @Serializable object MehrZiel
 @Serializable object PlakatSetzenZiel
+@Serializable data class PlakatZiel(val id: String, val neu: Boolean = false)
 @Serializable data class AktionZiel(val id: String)
 @Serializable data class AngemeldetZiel(val aktion: String, val schicht: String)
 
@@ -130,6 +132,7 @@ fun WahlkampfApp(container: AppContainer) {
                     container.plakate,
                     gliederung,
                     setzen = { nav.navigate(PlakatSetzenZiel) },
+                    oeffnen = { nav.navigate(PlakatZiel(it)) },
                     abhaengen = { },
                     material = { },
                 )
@@ -139,8 +142,19 @@ fun WahlkampfApp(container: AppContainer) {
                     container.plakate,
                     gliederung,
                     abbrechen = { nav.popBackStack() },
-                    fertig = { nav.popBackStack() },
+                    fertig = { id, online ->
+                        // offline gibt es das Plakat auf dem Server noch nicht, also zurück zur Karte
+                        if (online) {
+                            nav.navigate(PlakatZiel(id, neu = true)) { popUpTo(KarteZiel) }
+                        } else {
+                            nav.popBackStack()
+                        }
+                    },
                 )
+            }
+            composable<PlakatZiel> { e ->
+                val ziel = e.toRoute<PlakatZiel>()
+                PlakatStatusScreen(container.plakate, ziel.id, ziel.neu, zurueck = { nav.popBackStack() })
             }
             composable<AktionenZiel> {
                 AktionenScreen(

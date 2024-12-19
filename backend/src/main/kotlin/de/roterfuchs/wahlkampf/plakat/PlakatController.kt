@@ -40,6 +40,13 @@ class PlakatController(private val repo: PlakatRepository, private val konten: K
         return repo.inGliederungen(konten.gliederungenMitUnterbau(listOf(gliederung)), status, motiv, gesetztVor)
     }
 
+    @GetMapping("/{id}")
+    fun eins(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): Plakat {
+        val p = repo.finde(id) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        pruefen(jwt, p.gliederungId)
+        return p.copy(gesetztVonName = p.gesetztVon?.let { konten.anzeigename(it) })
+    }
+
     @PostMapping
     fun setzen(@AuthenticationPrincipal jwt: Jwt, @RequestBody p: NeuesPlakat): Plakat {
         pruefen(jwt, p.gliederungId)

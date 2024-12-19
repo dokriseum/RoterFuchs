@@ -99,4 +99,10 @@ class Konten(private val jdbc: JdbcClient) {
         }
         .optional()
         .orElse(null)
+
+    fun anzeigename(id: UUID): String? = jdbc.sql("select anzeigename from konto.person where id = :id")
+        .param("id", id)
+        .query(String::class.java)
+        .optional()
+        .orElse(null)
 }
