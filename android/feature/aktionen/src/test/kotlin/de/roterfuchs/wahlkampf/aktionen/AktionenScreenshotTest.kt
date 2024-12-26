@@ -68,4 +68,18 @@ class AktionenScreenshotTest {
             AktionenInhalt(AktionenZustand(laedt = false, aktionen = beispiel), true, {}, {}, {})
         }
     }
+
+    @Test
+    fun spontanArt() = paparazzi.snapshot {
+        WahlkampfTheme(dunkel = true) {
+            SpontanInhalt(SpontanZustand(), {}, {}, {}, {}, {}, {}, {}, {})
+        }
+    }
+
+    @Test
+    fun spontanWann() = paparazzi.snapshot {
+        WahlkampfTheme(dunkel = true) {
+            SpontanInhalt(SpontanZustand(schritt = 3, typ = AktionsTyp.PLAKATE), {}, {}, {}, {}, {}, {}, {}, {})
+        }
+    }
 }

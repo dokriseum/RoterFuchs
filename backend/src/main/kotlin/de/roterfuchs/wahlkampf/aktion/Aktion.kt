@@ -35,6 +35,7 @@ data class Aktion(
     val material: String?,
     val ansprechpersonId: UUID?,
     val sichtbarkeit: Sichtbarkeit,
+    val spontan: Boolean = false,
     val schichten: List<Schicht> = emptyList(),
 )
 
@@ -52,6 +53,7 @@ data class NeueAktion(
     val ansprechpersonId: UUID? = null,
     val sichtbarkeit: Sichtbarkeit = Sichtbarkeit.GLIEDERUNG,
     val schichten: List<NeueSchicht> = emptyList(),
+    val spontan: Boolean = false,
 )
 
 data class NeueSchicht(val beginn: Instant, val ende: Instant, val plaetze: Int = 2)

@@ -8,5 +8,5 @@ android {
 }
 
 dependencies {
-    implementation(libs.maplibre.android)
+    api(libs.maplibre.android)
 }

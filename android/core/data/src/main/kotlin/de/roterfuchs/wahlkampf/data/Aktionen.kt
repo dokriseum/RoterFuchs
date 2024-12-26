@@ -56,11 +56,23 @@ data class Aktion(
     val personenBenoetigt: Int? = null,
     val material: String? = null,
     val sichtbarkeit: Sichtbarkeit = Sichtbarkeit.GLIEDERUNG,
+    val spontan: Boolean = false,
     val schichten: List<Schicht> = emptyList(),
 ) {
     val frei get() = schichten.sumOf { it.frei }
     val binDabei get() = schichten.any { it.meinStatus != null }
 }
+
+@Serializable
+data class Spontanaktion(
+    val gliederungId: String,
+    val typ: AktionsTyp,
+    val ort: Ort,
+    val ortText: String? = null,
+    val inEinerStunde: Boolean = false,
+    val umkreis: Boolean = true,
+    val ganzeAbteilung: Boolean = false,
+)
 
 class AktionenRepository(private val api: Api, private val db: WahlkampfDb, private val abgleich: Abgleich) {
 
@@ -108,5 +120,13 @@ class AktionenRepository(private val api: Api, private val db: WahlkampfDb, priv
 
     suspend fun abmelden(aktion: String, schicht: String): Aktion = with(api) {
         client.delete("api/aktionen/$aktion/schichten/$schicht/teilnahme") { mitToken() }.body()
+    }
+
+    // offline geht das nicht, Bescheid geben muss sofort raus
+    suspend fun spontan(s: Spontanaktion): Aktion = with(api) {
+        client.post("api/aktionen/spontan") {
+            mitToken()
+            setBody(s)
+        }.body()
     }
 }

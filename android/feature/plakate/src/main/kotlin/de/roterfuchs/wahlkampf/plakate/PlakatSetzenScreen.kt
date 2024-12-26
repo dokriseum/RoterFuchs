@@ -55,6 +55,8 @@ import de.roterfuchs.wahlkampf.data.Format
 import de.roterfuchs.wahlkampf.data.Motiv
 import de.roterfuchs.wahlkampf.data.NeuesPlakat
 import de.roterfuchs.wahlkampf.data.PlakatRepository
+import de.roterfuchs.wahlkampf.data.adresse
+import de.roterfuchs.wahlkampf.data.standort
 import de.roterfuchs.wahlkampf.data.Traeger
 import de.roterfuchs.wahlkampf.design.Abschnitt
 import de.roterfuchs.wahlkampf.design.ChipAuswahl

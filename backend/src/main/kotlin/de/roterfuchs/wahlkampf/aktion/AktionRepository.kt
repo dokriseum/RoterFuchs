@@ -15,7 +15,7 @@ class AktionRepository(private val jdbc: JdbcClient) {
         a.id, a.gliederung_id, a.typ, a.titel, a.ort_text,
         st_y(a.ort::geometry) as lat, st_x(a.ort::geometry) as lon,
         a.beginn, a.ende, a.treffpunkt, a.personen_benoetigt, a.material,
-        a.ansprechperson_id, a.sichtbarkeit
+        a.ansprechperson_id, a.sichtbarkeit, a.spontan
     """
 
     @Transactional
@@ -24,11 +24,11 @@ class AktionRepository(private val jdbc: JdbcClient) {
         jdbc.sql(
             """
             insert into aktion.aktion (id, gliederung_id, typ, titel, ort_text, ort, beginn, ende, treffpunkt,
-                personen_benoetigt, material, ansprechperson_id, sichtbarkeit, angelegt_von)
+                personen_benoetigt, material, ansprechperson_id, sichtbarkeit, angelegt_von, spontan)
             values (:id, :g, :typ, :titel, :ortText,
                 case when cast(:lat as float8) is null then null
                     else st_setsrid(st_makepoint(:lon, :lat), 4326)::geography end,
-                :beginn, :ende, :treffpunkt, :personen, :material, :ansprech, :sicht, :von)
+                :beginn, :ende, :treffpunkt, :personen, :material, :ansprech, :sicht, :von, :spontan)
             """
         )
             .param("id", id)
@@ -46,6 +46,7 @@ class AktionRepository(private val jdbc: JdbcClient) {
             .param("ansprech", neu.ansprechpersonId)
             .param("sicht", neu.sichtbarkeit.name)
             .param("von", von)
+            .param("spontan", neu.spontan)
             .update()
 
         // ohne Schichten gibt es genau eine über die ganze Aktion
@@ -141,6 +142,7 @@ class AktionRepository(private val jdbc: JdbcClient) {
             material = rs.getString("material"),
             ansprechpersonId = rs.getObject("ansprechperson_id", UUID::class.java),
             sichtbarkeit = Sichtbarkeit.valueOf(rs.getString("sichtbarkeit")),
+            spontan = rs.getBoolean("spontan"),
         )
     }
 }

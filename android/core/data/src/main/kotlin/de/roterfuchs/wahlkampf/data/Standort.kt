@@ -1,4 +1,4 @@
-package de.roterfuchs.wahlkampf.plakate
+package de.roterfuchs.wahlkampf.data
 
 import android.annotation.SuppressLint
 import android.content.Context

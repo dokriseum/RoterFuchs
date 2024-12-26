@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -32,6 +33,7 @@ import androidx.navigation.compose.rememberNavController
 import de.roterfuchs.wahlkampf.aktionen.AktionDetailScreen
 import de.roterfuchs.wahlkampf.aktionen.AktionenScreen
 import de.roterfuchs.wahlkampf.aktionen.AngemeldetScreen
+import de.roterfuchs.wahlkampf.aktionen.SpontanScreen
 import de.roterfuchs.wahlkampf.data.Aktion
 import de.roterfuchs.wahlkampf.data.Ich
 import de.roterfuchs.wahlkampf.design.GrosserTitel
@@ -39,12 +41,14 @@ import de.roterfuchs.wahlkampf.design.Tab
 import de.roterfuchs.wahlkampf.design.TabLeiste
 import de.roterfuchs.wahlkampf.design.Wahlkampf
 import de.roterfuchs.wahlkampf.heute.HeuteScreen
+import de.roterfuchs.wahlkampf.plakate.PlakatKarte
 import de.roterfuchs.wahlkampf.plakate.PlakatKarteScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatSetzenScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatStatusScreen
 import de.roterfuchs.wahlkampf.start.AnmeldungScreen
 import de.roterfuchs.wahlkampf.start.GliederungScreen
 import kotlinx.serialization.Serializable
+import org.maplibre.android.geometry.LatLng
 
 @Serializable object AnmeldungZiel
 @Serializable object GliederungZiel
@@ -54,6 +58,7 @@ import kotlinx.serialization.Serializable
 @Serializable object KontakteZiel
 @Serializable object MehrZiel
 @Serializable object PlakatSetzenZiel
+@Serializable object SpontanZiel
 @Serializable data class PlakatZiel(val id: String, val neu: Boolean = false)
 @Serializable data class AktionZiel(val id: String)
 @Serializable data class AngemeldetZiel(val aktion: String, val schicht: String)
@@ -122,7 +127,7 @@ fun WahlkampfApp(container: AppContainer) {
                     gliederung = gliederung,
                     oeffnen = { nav.navigate(AktionZiel(it)) },
                     plakatSetzen = { nav.navigate(KarteZiel) },
-                    spontan = { },
+                    spontan = { nav.navigate(SpontanZiel) },
                     haustuer = { },
                     anliegen = { },
                 )
@@ -155,6 +160,20 @@ fun WahlkampfApp(container: AppContainer) {
             composable<PlakatZiel> { e ->
                 val ziel = e.toRoute<PlakatZiel>()
                 PlakatStatusScreen(container.plakate, ziel.id, ziel.neu, zurueck = { nav.popBackStack() })
+            }
+            composable<SpontanZiel> {
+                SpontanScreen(
+                    container.aktionen,
+                    gliederung,
+                    karte = { ort ->
+                        key(ort) {
+                            PlakatKarte(emptyList(), Modifier.fillMaxSize(), mitte = ort?.let { LatLng(it.lat, it.lon) } ?: LatLng(52.5065, 13.5105), zoom = 15.0)
+                        }
+                    },
+                    abbrechen = { nav.popBackStack() },
+                    // TODO eigener Screen "läuft" (B8)
+                    gestartet = { id -> nav.navigate(AktionZiel(id)) { popUpTo(HeuteZiel) } },
+                )
             }
             composable<AktionenZiel> {
                 AktionenScreen(
