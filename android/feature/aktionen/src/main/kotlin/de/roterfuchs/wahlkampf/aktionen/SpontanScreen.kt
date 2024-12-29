@@ -48,10 +48,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.roterfuchs.wahlkampf.data.AktionenRepository
 import de.roterfuchs.wahlkampf.data.AktionsTyp
+import de.roterfuchs.wahlkampf.data.NachrichtenRepository
 import de.roterfuchs.wahlkampf.data.Ort
+import de.roterfuchs.wahlkampf.data.Reichweite
 import de.roterfuchs.wahlkampf.data.Spontanaktion
 import de.roterfuchs.wahlkampf.data.adresse
 import de.roterfuchs.wahlkampf.data.standort
+import de.roterfuchs.wahlkampf.data.uhrzeit
 import de.roterfuchs.wahlkampf.design.Gruppe
 import de.roterfuchs.wahlkampf.design.HauptKnopf
 import de.roterfuchs.wahlkampf.design.Hinweis
@@ -64,6 +67,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Instant
 
 data class SpontanZustand(
     val schritt: Int = 1,
@@ -75,6 +79,8 @@ data class SpontanZustand(
     val abteilung: Boolean = false,
     val startet: Boolean = false,
     val fehler: Boolean = false,
+    val reichweite: Reichweite? = null,
+    val uhrzeit: String = "",
 )
 
 val spontanTypen = listOf(
@@ -84,13 +90,24 @@ val spontanTypen = listOf(
     AktionsTyp.HAUSTUER to "Runde im eigenen Kiez",
 )
 
-class SpontanViewModel(private val repo: AktionenRepository, private val gliederung: String) : ViewModel() {
+class SpontanViewModel(
+    private val repo: AktionenRepository,
+    private val nachrichten: NachrichtenRepository,
+    private val gliederung: String,
+) : ViewModel() {
     private val _zustand = MutableStateFlow(SpontanZustand())
     val zustand = _zustand.asStateFlow()
 
     fun typ(t: AktionsTyp) = _zustand.update { it.copy(typ = t, schritt = 2) }
     fun ort(o: Ort, a: String?) = _zustand.update { it.copy(ort = o, adresse = a) }
-    fun hier() = _zustand.update { if (it.ort != null) it.copy(schritt = 3) else it }
+    fun hier() {
+        val ort = _zustand.value.ort ?: return
+        _zustand.update { it.copy(schritt = 3, uhrzeit = uhrzeit(Instant.now())) }
+        viewModelScope.launch {
+            val r = runCatching { nachrichten.reichweite(gliederung, ort) }.getOrNull()
+            _zustand.update { it.copy(reichweite = r) }
+        }
+    }
     fun zurueck(): Boolean {
         if (_zustand.value.schritt == 1) return false
         _zustand.update { it.copy(schritt = it.schritt - 1) }
@@ -116,12 +133,13 @@ class SpontanViewModel(private val repo: AktionenRepository, private val glieder
 @Composable
 fun SpontanScreen(
     repo: AktionenRepository,
+    nachrichten: NachrichtenRepository,
     gliederung: String,
     karte: @Composable (Ort?) -> Unit,
     abbrechen: () -> Unit,
     gestartet: (String) -> Unit,
 ) {
-    val vm: SpontanViewModel = viewModel { SpontanViewModel(repo, gliederung) }
+    val vm: SpontanViewModel = viewModel { SpontanViewModel(repo, nachrichten, gliederung) }
     val z by vm.zustand.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var darf by remember { mutableStateOf(false) }
@@ -218,6 +236,16 @@ fun SpontanInhalt(
                         )
                         Trenner()
                         Zeile("Ganze Abteilung", pfeil = false, rechts = { Schalter(z.abteilung, abteilung) })
+                    }
+                    val r = z.reichweite
+                    if (r != null && r.ruhezeit) {
+                        val abends = if (z.abteilung) r.abteilungAbends else r.umkreisAbends
+                        Spacer(Modifier.height(12.dp))
+                        Hinweis(
+                            "Es ist ${z.uhrzeit} Uhr. Wegen der Ruhezeit (21 bis 8 Uhr) erreicht der Hinweis jetzt nur " +
+                                "$abends ${if (abends == 1) "Person" else "Personen"}, die auch abends Nachrichten wollen.",
+                            HinweisArt.WARNUNG,
+                        )
                     }
                     if (z.fehler) {
                         Spacer(Modifier.height(12.dp))

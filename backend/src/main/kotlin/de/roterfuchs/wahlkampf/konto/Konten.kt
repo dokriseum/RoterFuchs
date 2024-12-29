@@ -105,4 +105,12 @@ class Konten(private val jdbc: JdbcClient) {
         .query(String::class.java)
         .optional()
         .orElse(null)
+
+    /** Alle mit Rolle in der Gliederung oder darunter, ohne Gäste */
+    fun mitglieder(gliederung: UUID): Set<UUID> = jdbc.sql(
+        "select distinct person_id from konto.rolle where gliederung_id in (:g) and rolle <> 'GAST'"
+    )
+        .param("g", gliederungenMitUnterbau(listOf(gliederung)))
+        .query(UUID::class.java)
+        .set()
 }

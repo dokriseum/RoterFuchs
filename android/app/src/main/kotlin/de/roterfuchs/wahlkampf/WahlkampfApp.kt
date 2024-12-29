@@ -1,5 +1,8 @@
 package de.roterfuchs.wahlkampf
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +17,7 @@ import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -88,6 +92,8 @@ fun WahlkampfApp(container: AppContainer) {
     val gliederung = container.sitzung.gliederungId.orEmpty()
     val ich by produceState<Ich?>(null, angemeldet) { value = runCatching { container.konto.ich() }.getOrNull() }
     val wartend by container.abgleich.ausstehend.collectAsState(emptyList())
+    val hinweise = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) { hinweise.launch(Manifest.permission.POST_NOTIFICATIONS) }
 
     Scaffold(
         containerColor = Wahlkampf.farben.hintergrund,
@@ -164,6 +170,7 @@ fun WahlkampfApp(container: AppContainer) {
             composable<SpontanZiel> {
                 SpontanScreen(
                     container.aktionen,
+                    container.nachrichten,
                     gliederung,
                     karte = { ort ->
                         key(ort) {

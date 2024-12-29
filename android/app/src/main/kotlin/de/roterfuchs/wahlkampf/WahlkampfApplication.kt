@@ -8,19 +8,24 @@ import de.roterfuchs.wahlkampf.data.PlakatRepository
 import de.roterfuchs.wahlkampf.data.Anmeldung
 import de.roterfuchs.wahlkampf.data.Api
 import de.roterfuchs.wahlkampf.data.KontoRepository
+import de.roterfuchs.wahlkampf.data.NachrichtenQuelle
+import de.roterfuchs.wahlkampf.data.NachrichtenRepository
 import de.roterfuchs.wahlkampf.data.Sitzung
 import de.roterfuchs.wahlkampf.data.lokal.WahlkampfDb
 
-class WahlkampfApplication : Application(), AbgleichQuelle {
+class WahlkampfApplication : Application(), AbgleichQuelle, NachrichtenQuelle {
 
     lateinit var container: AppContainer
         private set
 
     override val abgleich get() = container.abgleich
+    override val nachrichten get() = container.nachrichten
+    override val angemeldet get() = container.sitzung.angemeldet.value
 
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        NachrichtenRepository.einrichten(this)
     }
 }
 
@@ -33,4 +38,5 @@ class AppContainer(app: Application) {
     val konto = KontoRepository(api)
     val aktionen = AktionenRepository(api, db, abgleich)
     val plakate = PlakatRepository(api, abgleich)
+    val nachrichten = NachrichtenRepository(api)
 }
