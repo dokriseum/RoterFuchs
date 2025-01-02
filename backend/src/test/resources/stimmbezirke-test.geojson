@@ -1,0 +1,15 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "schluessel": "1104", "name": "Stimmbezirk 1104" },
+      "geometry": { "type": "Polygon", "coordinates": [[[13.500, 52.505], [13.510, 52.505], [13.510, 52.510], [13.500, 52.510], [13.500, 52.505]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "schluessel": "1105", "name": "Stimmbezirk 1105" },
+      "geometry": { "type": "Polygon", "coordinates": [[[13.510, 52.505], [13.520, 52.505], [13.520, 52.510], [13.510, 52.510], [13.510, 52.505]]] }
+    }
+  ]
+}
