@@ -21,6 +21,12 @@ data class Gebiet(
     val geometrie: JsonNode,
 )
 
+enum class Aenderung { NEU, WEG, GEAENDERT, GLEICH }
+
+data class Differenz(val schluessel: String, val name: String, val aenderung: Aenderung, val flaecheAltQm: Double?, val flaecheNeuQm: Double?, val geaendertQm: Double?)
+
+data class Ueberschneidung(val id: UUID, val name: String, val art: GebietsArt, val gliederungId: UUID?, val anteil: Double)
+
 data class ImportErgebnis(val neu: Int, val beendet: Int, val fehler: List<String>)
 
 @Service
@@ -129,4 +135,67 @@ class Gebiete(private val jdbc: JdbcClient, private val mapper: ObjectMapper) {
             )
         },
     )
+
+    /** GEB-03: was hat sich zwischen zwei Stichtagen geändert? Vergleich über den Schlüssel. */
+    fun differenz(art: GebietsArt, alt: LocalDate, neu: LocalDate): List<Differenz> = jdbc.sql(
+        """
+        with a as (
+            select schluessel, name, flaeche from gebiet.gebiet
+            where art = :art and schluessel is not null and gueltig_von <= :alt and (gueltig_bis is null or gueltig_bis >= :alt)
+        ), n as (
+            select schluessel, name, flaeche from gebiet.gebiet
+            where art = :art and schluessel is not null and gueltig_von <= :neu and (gueltig_bis is null or gueltig_bis >= :neu)
+        )
+        select coalesce(n.schluessel, a.schluessel) as schluessel,
+               coalesce(n.name, a.name) as name,
+               st_area(a.flaeche) as alt_qm,
+               st_area(n.flaeche) as neu_qm,
+               case when a.flaeche is not null and n.flaeche is not null
+                   then st_area(st_symdifference(a.flaeche::geometry, n.flaeche::geometry)::geography) end as diff_qm
+        from a full join n on a.schluessel = n.schluessel
+        order by 1
+        """
+    )
+        .param("art", art.name)
+        .param("alt", alt)
+        .param("neu", neu)
+        .query { rs, _ ->
+            val altQm = rs.getObject("alt_qm") as Double?
+            val neuQm = rs.getObject("neu_qm") as Double?
+            val diff = rs.getObject("diff_qm") as Double?
+            val aenderung = when {
+                altQm == null -> Aenderung.NEU
+                neuQm == null -> Aenderung.WEG
+                diff != null && diff > 1.0 -> Aenderung.GEAENDERT // 1 qm Toleranz wegen Rundung beim Export
+                else -> Aenderung.GLEICH
+            }
+            Differenz(rs.getString("schluessel"), rs.getString("name"), aenderung, altQm, neuQm, diff)
+        }
+        .list()
+
+    /** GEB-04: welche Gebiete der Art [mit] überschneiden sich mit diesem, und zu welchem Anteil */
+    fun verschneidung(id: UUID, mit: GebietsArt, stichtag: LocalDate = LocalDate.now()): List<Ueberschneidung> = jdbc.sql(
+        """
+        select o.id, o.name, o.art, o.gliederung_id,
+               st_area(st_intersection(g.flaeche::geometry, o.flaeche::geometry)::geography) / nullif(st_area(g.flaeche), 0) as anteil
+        from gebiet.gebiet g
+        join gebiet.gebiet o on o.art = :mit and o.id <> g.id and st_intersects(g.flaeche, o.flaeche)
+        where g.id = :id and o.gueltig_von <= :tag and (o.gueltig_bis is null or o.gueltig_bis >= :tag)
+        order by anteil desc
+        """
+    )
+        .param("id", id)
+        .param("mit", mit.name)
+        .param("tag", stichtag)
+        .query { rs, _ ->
+            Ueberschneidung(
+                rs.getObject("id", UUID::class.java),
+                rs.getString("name"),
+                GebietsArt.valueOf(rs.getString("art")),
+                rs.getObject("gliederung_id", UUID::class.java),
+                rs.getDouble("anteil"),
+            )
+        }
+        .list()
+        .filter { it.anteil > 0.001 } // nur berührende Kanten zählen nicht
 }

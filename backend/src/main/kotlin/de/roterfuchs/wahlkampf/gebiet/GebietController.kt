@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -49,4 +50,14 @@ class GebietController(private val gebiete: Gebiete, private val konten: Konten)
         val zuordnen = if (art == GebietsArt.STIMMBEZIRK || art == GebietsArt.WAHLKREIS) null else gliederung
         return gebiete.importieren(geojson, art, ab, quelle, schluesselFeld, nameFeld, zuordnen)
     }
+
+    @GetMapping("/differenz")
+    fun differenz(
+        @RequestParam art: GebietsArt,
+        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) alt: LocalDate,
+        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) neu: LocalDate,
+    ) = gebiete.differenz(art, alt, neu).filter { it.aenderung != Aenderung.GLEICH }
+
+    @GetMapping("/{id}/verschneidung")
+    fun verschneidung(@PathVariable id: UUID, @RequestParam mit: GebietsArt) = gebiete.verschneidung(id, mit)
 }
