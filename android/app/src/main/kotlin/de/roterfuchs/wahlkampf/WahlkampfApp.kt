@@ -44,6 +44,9 @@ import de.roterfuchs.wahlkampf.design.GrosserTitel
 import de.roterfuchs.wahlkampf.design.Tab
 import de.roterfuchs.wahlkampf.design.TabLeiste
 import de.roterfuchs.wahlkampf.design.Wahlkampf
+import de.roterfuchs.wahlkampf.haustuer.LaufrouteScreen
+import de.roterfuchs.wahlkampf.haustuer.RouteWaehlenScreen
+import de.roterfuchs.wahlkampf.haustuer.TuerScreen
 import de.roterfuchs.wahlkampf.heute.HeuteScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatKarte
 import de.roterfuchs.wahlkampf.plakate.PlakatKarteScreen
@@ -63,6 +66,9 @@ import org.maplibre.android.geometry.LatLng
 @Serializable object MehrZiel
 @Serializable object PlakatSetzenZiel
 @Serializable object SpontanZiel
+@Serializable object HaustuerZiel
+@Serializable data class LaufrouteZiel(val id: String)
+@Serializable data class TuerZiel(val route: String, val tuer: String)
 @Serializable data class PlakatZiel(val id: String, val neu: Boolean = false)
 @Serializable data class AktionZiel(val id: String)
 @Serializable data class AngemeldetZiel(val aktion: String, val schicht: String)
@@ -134,7 +140,7 @@ fun WahlkampfApp(container: AppContainer) {
                     oeffnen = { nav.navigate(AktionZiel(it)) },
                     plakatSetzen = { nav.navigate(KarteZiel) },
                     spontan = { nav.navigate(SpontanZiel) },
-                    haustuer = { },
+                    haustuer = { nav.navigate(HaustuerZiel) },
                     anliegen = { },
                 )
             }
@@ -181,6 +187,23 @@ fun WahlkampfApp(container: AppContainer) {
                     // TODO eigener Screen "läuft" (B8)
                     gestartet = { id -> nav.navigate(AktionZiel(id)) { popUpTo(HeuteZiel) } },
                 )
+            }
+            composable<HaustuerZiel> {
+                RouteWaehlenScreen(
+                    container.haustuer,
+                    gliederung,
+                    zurueck = { nav.popBackStack() },
+                    leitfaden = { },
+                    starten = { nav.navigate(LaufrouteZiel(it)) },
+                )
+            }
+            composable<LaufrouteZiel> { e ->
+                val ziel = e.toRoute<LaufrouteZiel>()
+                LaufrouteScreen(container.haustuer, ziel.id, zurueck = { nav.popBackStack() }, tuer = { nav.navigate(TuerZiel(ziel.id, it)) })
+            }
+            composable<TuerZiel> { e ->
+                val ziel = e.toRoute<TuerZiel>()
+                TuerScreen(container.haustuer, ziel.route, ziel.tuer, fertig = { nav.popBackStack() })
             }
             composable<AktionenZiel> {
                 AktionenScreen(

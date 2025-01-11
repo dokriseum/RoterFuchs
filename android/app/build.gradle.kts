@@ -42,6 +42,7 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":feature:aktionen"))
     implementation(project(":feature:plakate"))
+    implementation(project(":feature:haustuer"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
