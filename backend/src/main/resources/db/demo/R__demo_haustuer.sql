@@ -42,3 +42,15 @@ select md5('tuer-4-' || n)::uuid, '21000000-0000-0000-0000-000000000004', 'Türr
        st_setsrid(st_makepoint(13.4790, 52.4985 + n * 0.0002), 4326)::geography, n
 from generate_series(1, 16) n
 on conflict (id) do nothing;
+
+update haustuer.kampagne set leitfaden_stand = '2025-01-01', leitfaden = '{
+  "einstieg": "„Guten Tag, ich bin aus der Nachbarschaft und für die SPD unterwegs. Haben Sie zwei Minuten?“",
+  "kernbotschaft": "Hier steht die Botschaft, die die Kampagnenleitung für „Bezahlbar wohnen“ vorgibt. Platzhalter für den Test.",
+  "einwaende": [
+    {"satz": "„Ihr seid doch alle gleich.“", "antwort": "Zuhören, nicht streiten. Fragen, was die Person konkret ärgert, und das als Anliegen aufnehmen, wenn sie möchte."},
+    {"satz": "„Ich wähle sowieso nicht.“", "antwort": "Nicht überreden. Auf Briefwahl und den Wahl-O-Mat hinweisen, Material dalassen."},
+    {"satz": "„Was habt ihr hier je gemacht?“", "antwort": "Ein Beispiel aus dem Bezirk nennen, das ihr kennt. Wenn ihr keins wisst: ehrlich sagen und nachfragen."}
+  ],
+  "unangenehm": "Wird es unangenehm: freundlich verabschieden, weitergehen, Vorfall in der App melden. Geht immer zu zweit."
+}'
+where id = '20000000-0000-0000-0000-000000000001';

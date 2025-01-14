@@ -79,10 +79,10 @@ class RouteWaehlenViewModel(private val repo: HaustuerRepository, private val gl
 }
 
 @Composable
-fun RouteWaehlenScreen(repo: HaustuerRepository, gliederung: String, zurueck: () -> Unit, leitfaden: () -> Unit, starten: (String) -> Unit) {
+fun RouteWaehlenScreen(repo: HaustuerRepository, gliederung: String, zurueck: () -> Unit, leitfaden: (String) -> Unit, starten: (String) -> Unit) {
     val vm: RouteWaehlenViewModel = viewModel { RouteWaehlenViewModel(repo, gliederung) }
     val z by vm.zustand.collectAsStateWithLifecycle()
-    RouteWaehlenInhalt(z, zurueck, vm::waehlen, leitfaden, { z.gewaehlt?.let(starten) })
+    RouteWaehlenInhalt(z, zurueck, vm::waehlen, { z.kampagne?.let { leitfaden(it.id) } }, { z.gewaehlt?.let(starten) })
 }
 
 @Composable

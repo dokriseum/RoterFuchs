@@ -32,3 +32,19 @@ data class Tuer(
 data class Route(val id: UUID, val name: String, val kampagneId: UUID, val tueren: List<Tuer>)
 
 data class Besuch(val ergebnis: Ergebnis, val antworten: Map<String, String> = emptyMap())
+
+data class Einwand(val satz: String, val antwort: String)
+
+data class Leitfaden(
+    val einstieg: String,
+    val kernbotschaft: String,
+    val einwaende: List<Einwand> = emptyList(),
+    val unangenehm: String? = null,
+    val stand: java.time.LocalDate? = null,
+)
+
+data class AntwortZahl(val antwort: String, val anzahl: Int)
+
+data class FrageAuswertung(val frageId: String, val text: String, val antworten: List<AntwortZahl>?)
+
+data class Auswertung(val haushalte: Int, val routenMitgezaehlt: Int, val routenZuKlein: Int, val fragen: List<FrageAuswertung>)

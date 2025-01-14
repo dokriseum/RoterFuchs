@@ -2,9 +2,11 @@ package de.roterfuchs.wahlkampf.haustuer
 
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import de.roterfuchs.wahlkampf.data.Einwand
 import de.roterfuchs.wahlkampf.data.Ergebnis
 import de.roterfuchs.wahlkampf.data.Frage
 import de.roterfuchs.wahlkampf.data.Kampagne
+import de.roterfuchs.wahlkampf.data.Leitfaden
 import de.roterfuchs.wahlkampf.data.Route
 import de.roterfuchs.wahlkampf.data.RouteKurz
 import de.roterfuchs.wahlkampf.data.Tuer
@@ -53,5 +55,22 @@ class HaustuerScreenshotTest {
     @Test
     fun frage() = paparazzi.snapshot {
         WahlkampfTheme(dunkel = false) { FrageInhalt(frage, 1, 4, "Mieten und Wohnen", {}, {}, {}) }
+    }
+
+    @Test
+    fun leitfaden() = paparazzi.snapshot {
+        WahlkampfTheme(dunkel = true) {
+            LeitfadenInhalt(
+                Leitfaden(
+                    "„Guten Tag, ich bin aus der Nachbarschaft und für die SPD unterwegs. Haben Sie zwei Minuten?“",
+                    "Hier steht die Botschaft, die die Kampagnenleitung vorgibt.",
+                    listOf(Einwand("„Ihr seid doch alle gleich.“", "Zuhören."), Einwand("„Ich wähle sowieso nicht.“", "Nicht überreden.")),
+                    "Wird es unangenehm: freundlich verabschieden, weitergehen, Vorfall in der App melden.",
+                    "2025-01-01",
+                ),
+                offline = true,
+                zurueck = {},
+            )
+        }
     }
 }

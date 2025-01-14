@@ -51,6 +51,18 @@ data class Route(val id: String, val name: String, val kampagneId: String, val t
 }
 
 @Serializable
+data class Einwand(val satz: String, val antwort: String)
+
+@Serializable
+data class Leitfaden(
+    val einstieg: String,
+    val kernbotschaft: String,
+    val einwaende: List<Einwand> = emptyList(),
+    val unangenehm: String? = null,
+    val stand: String? = null,
+)
+
+@Serializable
 data class Besuch(val ergebnis: Ergebnis, val antworten: Map<String, String> = emptyMap())
 
 class HaustuerRepository(private val api: Api, private val abgleich: Abgleich) {
@@ -94,4 +106,16 @@ class HaustuerRepository(private val api: Api, private val abgleich: Abgleich) {
     }
 
     fun ausSpeicher(id: String) = routen[id]
+
+    // FIXME nur im Speicher, nach Neustart der App ohne Netz weg
+    private val leitfaeden = mutableMapOf<String, Leitfaden>()
+
+    suspend fun leitfaden(kampagne: String): Leitfaden = try {
+        with(api) { client.get("api/haustuer/kampagnen/$kampagne/leitfaden") { mitToken() }.body<Leitfaden>() }
+            .also { leitfaeden[kampagne] = it }
+    } catch (e: IOException) {
+        leitfaeden[kampagne] ?: throw e
+    }
+
+    fun leitfadenOffline(kampagne: String) = kampagne in leitfaeden
 }

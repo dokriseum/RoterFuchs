@@ -1,6 +1,7 @@
 package de.roterfuchs.wahlkampf.haustuer
 
 import de.roterfuchs.wahlkampf.konto.Konten
+import de.roterfuchs.wahlkampf.konto.Rolle
 import de.roterfuchs.wahlkampf.konto.personId
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -37,5 +38,17 @@ class HaustuerController(private val h: Haustueren, private val konten: Konten) 
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun besuch(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody b: Besuch) {
         h.besuchen(id, b, jwt.personId())
+    }
+
+    @GetMapping("/kampagnen/{id}/leitfaden")
+    fun leitfaden(@PathVariable id: UUID) = h.leitfaden(id) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+
+    @GetMapping("/kampagnen/{id}/auswertung")
+    fun auswertung(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestParam gliederung: UUID): Auswertung {
+        if (!konten.hatRolle(jwt.personId(), gliederung, Rolle.KOORDINATION, Rolle.KAMPAGNENLEITUNG)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN)
+        }
+        val k = kampagnen(gliederung).find { it.id == id } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        return h.auswertung(id, k.fragen, konten.gliederungenMitUnterbau(listOf(gliederung)))
     }
 }

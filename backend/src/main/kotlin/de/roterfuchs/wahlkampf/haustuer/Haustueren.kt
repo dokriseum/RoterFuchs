@@ -122,4 +122,63 @@ class Haustueren(private val jdbc: JdbcClient, private val mapper: ObjectMapper)
                 .update()
         }
     }
+
+    fun leitfaden(kampagne: UUID): Leitfaden? = jdbc.sql("select leitfaden::text, leitfaden_stand from haustuer.kampagne where id = :k and leitfaden is not null")
+        .param("k", kampagne)
+        .query { rs, _ -> mapper.readValue<Leitfaden>(rs.getString(1)).copy(stand = rs.getObject(2, LocalDate::class.java)) }
+        .optional()
+        .orElse(null)
+
+    /**
+     * DS-02: Ergebnisse nur aus Routen mit mindestens [MINDESTENS] besuchten Haushalten,
+     * und je Frage erst ab [MINDESTENS] Antworten. Sonst ließe sich auf einzelne Häuser schließen.
+     */
+    fun auswertung(kampagne: UUID, fragen: List<Frage>, gliederungen: Collection<UUID>): Auswertung {
+        val routen = jdbc.sql(
+            """
+            select r.id, coalesce(sum(t.klingeln) filter (where b.tuer_id is not null), 0) as besucht
+            from haustuer.route r
+            left join haustuer.tuer t on t.route_id = r.id
+            left join haustuer.besuch b on b.tuer_id = t.id
+            where r.kampagne_id = :k and r.gliederung_id in (:g)
+            group by r.id
+            """
+        )
+            .param("k", kampagne)
+            .param("g", gliederungen)
+            .query { rs, _ -> rs.getObject("id", UUID::class.java) to rs.getInt("besucht") }
+            .list()
+        val gross = routen.filter { it.second >= MINDESTENS }.map { it.first }
+        val zahlen = if (gross.isEmpty()) {
+            emptyList()
+        } else {
+            jdbc.sql(
+                """
+                select frage_id, antwort, count(*) as n from haustuer.antwort
+                where route_id in (:r) group by frage_id, antwort
+                """
+            )
+                .param("r", gross)
+                .query { rs, _ -> Triple(rs.getString("frage_id"), rs.getString("antwort"), rs.getInt("n")) }
+                .list()
+        }
+        val proFrage = zahlen.groupBy { it.first }
+        return Auswertung(
+            haushalte = routen.filter { it.first in gross }.sumOf { it.second },
+            routenMitgezaehlt = gross.size,
+            routenZuKlein = routen.size - gross.size,
+            fragen = fragen.map { f ->
+                val z = proFrage[f.id].orEmpty()
+                FrageAuswertung(
+                    f.id,
+                    f.text,
+                    if (z.sumOf { it.third } < MINDESTENS) null else f.antworten.map { a -> AntwortZahl(a, z.find { it.second == a }?.third ?: 0) },
+                )
+            },
+        )
+    }
+
+    companion object {
+        const val MINDESTENS = 5
+    }
 }
