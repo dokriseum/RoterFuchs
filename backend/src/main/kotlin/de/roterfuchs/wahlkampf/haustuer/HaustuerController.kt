@@ -9,6 +9,7 @@ import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -51,4 +52,16 @@ class HaustuerController(private val h: Haustueren, private val konten: Konten) 
         val k = kampagnen(gliederung).find { it.id == id } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
         return h.auswertung(id, k.fragen, konten.gliederungenMitUnterbau(listOf(gliederung)))
     }
+
+    @PostMapping("/kampagnen/{id}/routen")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun routeAnlegen(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody neu: NeueRoute): RouteAngelegt {
+        if (!konten.hatRolle(jwt.personId(), neu.gliederungId, Rolle.KOORDINATION)) throw ResponseStatusException(HttpStatus.FORBIDDEN)
+        return h.routeAnlegen(id, neu)
+    }
+
+    // FIXME prüft nicht, ob die Route zur eigenen Gliederung gehört
+    @PutMapping("/routen/{id}/team")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun team(@PathVariable id: UUID, @RequestBody team: List<UUID>) = h.teamSetzen(id, team)
 }

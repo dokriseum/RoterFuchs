@@ -60,4 +60,12 @@ class GebietController(private val gebiete: Gebiete, private val konten: Konten)
 
     @GetMapping("/{id}/verschneidung")
     fun verschneidung(@PathVariable id: UUID, @RequestParam mit: GebietsArt) = gebiete.verschneidung(id, mit)
+
+    @PostMapping("/adressen/import")
+    fun adressen(@AuthenticationPrincipal jwt: Jwt, @RequestParam gliederung: UUID, @RequestBody geojson: JsonNode): ImportErgebnis {
+        if (!konten.hatRolle(jwt.personId(), gliederung, Rolle.KOORDINATION, Rolle.KAMPAGNENLEITUNG)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN)
+        }
+        return gebiete.adressenImportieren(geojson)
+    }
 }

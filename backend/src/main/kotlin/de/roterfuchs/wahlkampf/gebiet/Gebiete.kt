@@ -27,6 +27,8 @@ data class Differenz(val schluessel: String, val name: String, val aenderung: Ae
 
 data class Ueberschneidung(val id: UUID, val name: String, val art: GebietsArt, val gliederungId: UUID?, val anteil: Double)
 
+data class Adresse(val id: UUID, val strasse: String, val hausnr: String, val haushalte: Int, val lat: Double, val lon: Double)
+
 data class ImportErgebnis(val neu: Int, val beendet: Int, val fehler: List<String>)
 
 @Service
@@ -198,4 +200,67 @@ class Gebiete(private val jdbc: JdbcClient, private val mapper: ObjectMapper) {
         }
         .list()
         .filter { it.anteil > 0.001 } // nur berührende Kanten zählen nicht
+
+    @Transactional
+    fun adressenImportieren(geojson: JsonNode): ImportErgebnis {
+        var neu = 0
+        val fehler = mutableListOf<String>()
+        geojson.path("features").forEachIndexed { i, f ->
+            val p = f.path("properties")
+            val c = f.path("geometry").path("coordinates")
+            if (f.path("geometry").path("type").asText() != "Point" || !p.hasNonNull("strasse") || !p.hasNonNull("hausnr")) {
+                fehler += "Feature ${i + 1}: Punkt mit strasse und hausnr erwartet"
+                return@forEachIndexed
+            }
+            neu += jdbc.sql(
+                """
+                insert into gebiet.adresse (strasse, hausnr, haushalte, position)
+                values (:s, :n, :h, st_setsrid(st_makepoint(:lon, :lat), 4326)::geography)
+                on conflict (strasse, hausnr) do update set haushalte = excluded.haushalte, position = excluded.position
+                """
+            )
+                .param("s", p["strasse"].asText())
+                .param("n", p["hausnr"].asText())
+                .param("h", p.path("haushalte").asInt(1))
+                .param("lon", c[0].asDouble())
+                .param("lat", c[1].asDouble())
+                .update()
+        }
+        return ImportErgebnis(neu, 0, fehler)
+    }
+
+    fun adressenIn(gebiet: UUID): List<Adresse> = jdbc.sql(
+        """
+        select a.id, a.strasse, a.hausnr, a.haushalte, st_y(a.position::geometry) as lat, st_x(a.position::geometry) as lon
+        from gebiet.adresse a join gebiet.gebiet g on st_covers(g.flaeche, a.position)
+        where g.id = :g
+        """
+    )
+        .param("g", gebiet)
+        .query { rs, _ ->
+            Adresse(
+                rs.getObject("id", UUID::class.java),
+                rs.getString("strasse"),
+                rs.getString("hausnr"),
+                rs.getInt("haushalte"),
+                rs.getDouble("lat"),
+                rs.getDouble("lon"),
+            )
+        }
+        .list()
+
+    /** Legt eine Fläche an und gibt die id zurück, z.B. für eine neue Laufroute */
+    fun flaecheAnlegen(name: String, art: GebietsArt, geometrie: JsonNode, gliederung: UUID?): UUID = jdbc.sql(
+        """
+        insert into gebiet.gebiet (gliederung_id, art, name, flaeche, gueltig_von)
+        values (:g, :art, :n, st_multi(st_makevalid(st_setsrid(st_geomfromgeojson(:geo), 4326)))::geography, current_date)
+        returning id
+        """
+    )
+        .param("g", gliederung)
+        .param("art", art.name)
+        .param("n", name)
+        .param("geo", mapper.writeValueAsString(geometrie))
+        .query(UUID::class.java)
+        .single()
 }

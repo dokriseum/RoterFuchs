@@ -48,3 +48,7 @@ data class AntwortZahl(val antwort: String, val anzahl: Int)
 data class FrageAuswertung(val frageId: String, val text: String, val antworten: List<AntwortZahl>?)
 
 data class Auswertung(val haushalte: Int, val routenMitgezaehlt: Int, val routenZuKlein: Int, val fragen: List<FrageAuswertung>)
+
+data class NeueRoute(val name: String, val gliederungId: UUID, val flaeche: com.fasterxml.jackson.databind.JsonNode, val team: List<UUID> = emptyList())
+
+data class RouteAngelegt(val route: RouteKurz, val gehoertZu: List<String>)

@@ -54,3 +54,13 @@ update haustuer.kampagne set leitfaden_stand = '2025-01-01', leitfaden = '{
   "unangenehm": "Wird es unangenehm: freundlich verabschieden, weitergehen, Vorfall in der App melden. Geht immer zu zweit."
 }'
 where id = '20000000-0000-0000-0000-000000000001';
+
+-- ein paar Adressen im Kaskelkiez für "Gebiet aufteilen"
+insert into gebiet.adresse (strasse, hausnr, haushalte, position)
+select s.strasse, n::text, 2 + (n * 7) % 9,
+       st_setsrid(st_makepoint(s.lon + n * s.dlon, s.lat + n * s.dlat), 4326)::geography
+from (values ('Kaskelstr.', 13.4765, 52.5000, 0.00015, 0.0),
+             ('Lückstr.', 13.4760, 52.4990, 0.00018, 0.0),
+             ('Nöldnerstr.', 13.4800, 52.5010, 0.0, -0.00012)) s(strasse, lon, lat, dlon, dlat),
+     generate_series(1, 30) n
+on conflict (strasse, hausnr) do nothing;

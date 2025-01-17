@@ -2,6 +2,9 @@ package de.roterfuchs.wahlkampf.haustuer
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
+import de.roterfuchs.wahlkampf.gebiet.Adresse
+import de.roterfuchs.wahlkampf.gebiet.Gebiete
+import de.roterfuchs.wahlkampf.gebiet.GebietsArt
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -9,7 +12,7 @@ import java.time.LocalDate
 import java.util.UUID
 
 @Service
-class Haustueren(private val jdbc: JdbcClient, private val mapper: ObjectMapper) {
+class Haustueren(private val jdbc: JdbcClient, private val mapper: ObjectMapper, private val gebiete: Gebiete) {
 
     /** Kampagnen von oben (LV, Kreis ...) plus Zusatzfragen der eigenen Abteilung */
     fun kampagnen(gliederungen: Collection<UUID>, abteilung: UUID): List<Kampagne> = jdbc.sql(
@@ -178,7 +181,80 @@ class Haustueren(private val jdbc: JdbcClient, private val mapper: ObjectMapper)
         )
     }
 
+    /** TZT-01/GEB-05: Fläche zeichnen, Adressen darin werden zu Türen in Laufreihenfolge */
+    @Transactional
+    fun routeAnlegen(kampagne: UUID, neu: NeueRoute): RouteAngelegt {
+        val gebiet = gebiete.flaecheAnlegen(neu.name, GebietsArt.ROUTE, neu.flaeche, neu.gliederungId)
+        val id = jdbc.sql(
+            "insert into haustuer.route (kampagne_id, gliederung_id, gebiet_id, name) values (:k, :g, :geb, :n) returning id"
+        )
+            .param("k", kampagne)
+            .param("g", neu.gliederungId)
+            .param("geb", gebiet)
+            .param("n", neu.name)
+            .query(UUID::class.java)
+            .single()
+        laufreihenfolge(gebiete.adressenIn(gebiet)).forEachIndexed { i, a ->
+            jdbc.sql(
+                """
+                insert into haustuer.tuer (route_id, strasse, hausnr, klingeln, position, reihenfolge)
+                values (:r, :s, :n, :k, st_setsrid(st_makepoint(:lon, :lat), 4326)::geography, :i)
+                """
+            )
+                .param("r", id)
+                .param("s", a.strasse)
+                .param("n", a.hausnr)
+                .param("k", a.haushalte)
+                .param("lon", a.lon)
+                .param("lat", a.lat)
+                .param("i", i + 1)
+                .update()
+        }
+        neu.team.forEach { p ->
+            jdbc.sql("insert into haustuer.route_person (route_id, person_id) values (:r, :p) on conflict do nothing")
+                .param("r", id)
+                .param("p", p)
+                .update()
+        }
+        val zu = gebiete.verschneidung(gebiet, GebietsArt.ABTEILUNG).map { it.name }
+        return RouteAngelegt(routen(kampagne, neu.gliederungId).first { it.id == id }, zu)
+    }
+
+    fun teamSetzen(route: UUID, team: List<UUID>) {
+        jdbc.sql("delete from haustuer.route_person where route_id = :r").param("r", route).update()
+        team.forEach { p ->
+            jdbc.sql("insert into haustuer.route_person (route_id, person_id) values (:r, :p)").param("r", route).param("p", p).update()
+        }
+    }
+
     companion object {
+        /**
+         * Nächster Nachbar ab dem westlichsten Haus. Kein echtes Routing über Straßen,
+         * reicht aber für 50 Häuser im Kiez. Gleiche Straße wird bevorzugt.
+         */
+        fun laufreihenfolge(adressen: List<Adresse>): List<Adresse> {
+            if (adressen.isEmpty()) return adressen
+            val offen = adressen.toMutableList()
+            var jetzt = offen.minBy { it.lon }
+            offen.remove(jetzt)
+            val ergebnis = mutableListOf(jetzt)
+            while (offen.isNotEmpty()) {
+                val von = jetzt
+                jetzt = offen.minBy { abstand(von, it) * if (it.strasse == von.strasse) 0.6 else 1.0 }
+                offen.remove(jetzt)
+                ergebnis += jetzt
+            }
+            return ergebnis
+        }
+
+        // grob, für kurze Strecken reicht das
+        private fun abstand(a: Adresse, b: Adresse): Double {
+            val dx = (a.lon - b.lon) * Math.cos(Math.toRadians(a.lat))
+            val dy = a.lat - b.lat
+            return Math.sqrt(dx * dx + dy * dy)
+        }
+
+
         const val MINDESTENS = 5
     }
 }
