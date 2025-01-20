@@ -49,6 +49,7 @@ import de.roterfuchs.wahlkampf.haustuer.LeitfadenScreen
 import de.roterfuchs.wahlkampf.haustuer.RouteWaehlenScreen
 import de.roterfuchs.wahlkampf.haustuer.TuerScreen
 import de.roterfuchs.wahlkampf.heute.HeuteScreen
+import de.roterfuchs.wahlkampf.plakate.AbhaengenScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatKarte
 import de.roterfuchs.wahlkampf.plakate.PlakatKarteScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatSetzenScreen
@@ -67,6 +68,7 @@ import org.maplibre.android.geometry.LatLng
 @Serializable object MehrZiel
 @Serializable object PlakatSetzenZiel
 @Serializable object SpontanZiel
+@Serializable object AbhaengenZiel
 @Serializable object HaustuerZiel
 @Serializable data class LaufrouteZiel(val id: String)
 @Serializable data class TuerZiel(val route: String, val tuer: String)
@@ -152,7 +154,7 @@ fun WahlkampfApp(container: AppContainer) {
                     gliederung,
                     setzen = { nav.navigate(PlakatSetzenZiel) },
                     oeffnen = { nav.navigate(PlakatZiel(it)) },
-                    abhaengen = { },
+                    abhaengen = { nav.navigate(AbhaengenZiel) },
                     material = { },
                 )
             }
@@ -170,6 +172,9 @@ fun WahlkampfApp(container: AppContainer) {
                         }
                     },
                 )
+            }
+            composable<AbhaengenZiel> {
+                AbhaengenScreen(container.plakate, gliederung, zurueck = { nav.popBackStack() }, oeffnen = { nav.navigate(PlakatZiel(it)) })
             }
             composable<PlakatZiel> { e ->
                 val ziel = e.toRoute<PlakatZiel>()

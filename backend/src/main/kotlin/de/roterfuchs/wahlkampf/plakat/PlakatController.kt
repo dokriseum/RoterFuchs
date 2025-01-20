@@ -21,7 +21,7 @@ import java.util.UUID
 
 @RestController
 @RequestMapping("/api/plakate")
-class PlakatController(private val repo: PlakatRepository, private val konten: Konten) {
+class PlakatController(private val repo: PlakatRepository, private val konten: Konten, private val abhaengen: Abhaengen) {
 
     private val duerfen = arrayOf(Rolle.MITGLIED, Rolle.KOORDINATION, Rolle.KAMPAGNENLEITUNG, Rolle.UNTERSTUETZER)
 
@@ -38,6 +38,17 @@ class PlakatController(private val repo: PlakatRepository, private val konten: K
     ): List<Plakat> {
         pruefen(jwt, gliederung)
         return repo.inGliederungen(konten.gliederungenMitUnterbau(listOf(gliederung)), status, motiv, gesetztVor)
+    }
+
+    @GetMapping("/abhaengen")
+    fun abhaengen(
+        @AuthenticationPrincipal jwt: Jwt,
+        @RequestParam gliederung: UUID,
+        @RequestParam lat: Double,
+        @RequestParam lon: Double,
+    ): AbhaengRoute {
+        pruefen(jwt, gliederung)
+        return abhaengen.route(konten.gliederungenMitUnterbau(listOf(gliederung)), lat, lon)
     }
 
     @GetMapping("/{id}")

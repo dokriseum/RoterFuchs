@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import de.roterfuchs.wahlkampf.data.AbhaengRoute
 import de.roterfuchs.wahlkampf.data.Format
 import de.roterfuchs.wahlkampf.data.Motiv
 import de.roterfuchs.wahlkampf.data.Plakat
@@ -16,6 +17,7 @@ import de.roterfuchs.wahlkampf.design.WahlkampfTheme
 import org.junit.Rule
 import org.junit.Test
 import java.time.Instant
+import java.time.LocalDate
 
 class KarteScreenshotTest {
 
@@ -82,6 +84,20 @@ class KarteScreenshotTest {
                 karte = { Box(Modifier.fillMaxSize()) },
                 aendern = {},
                 zurueck = {},
+            )
+        }
+    }
+
+    @Test
+    fun abhaengen() = paparazzi.snapshot {
+        WahlkampfTheme(dunkel = true) {
+            AbhaengenInhalt(
+                AbhaengRoute("2025-02-23", "2025-03-02", 214, 61, plakate.drop(1842).ifEmpty { plakate.drop(1) }.take(18), 2400, 80),
+                karte = { Box(Modifier.fillMaxSize()) },
+                zurueck = {},
+                oeffnen = {},
+                starten = {},
+                heute = LocalDate.of(2025, 2, 26),
             )
         }
     }

@@ -48,6 +48,17 @@ data class Plakat(
     val gesetztVonName: String? = null,
 )
 
+@Serializable
+data class AbhaengRoute(
+    val wahltag: String,
+    val frist: String,
+    val gesamt: Int,
+    val abgehaengt: Int,
+    val route: List<Plakat>,
+    val laengeMeter: Int,
+    val ersterAbstandMeter: Int? = null,
+)
+
 sealed interface StatusErgebnis {
     data class Gespeichert(val plakat: Plakat) : StatusErgebnis
     data class Konflikt(val aktuell: Plakat) : StatusErgebnis
@@ -126,5 +137,14 @@ class PlakatRepository(private val api: Api, private val abgleich: Abgleich) {
     } catch (e: IOException) {
         abgleich.merken("PLAKAT", p.id, json.encodeToString(p))
         false
+    }
+
+    suspend fun abhaengen(gliederung: String, ort: Ort): AbhaengRoute = with(api) {
+        client.get("api/plakate/abhaengen") {
+            mitToken()
+            parameter("gliederung", gliederung)
+            parameter("lat", ort.lat)
+            parameter("lon", ort.lon)
+        }.body()
     }
 }
