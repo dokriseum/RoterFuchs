@@ -9,6 +9,9 @@ import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import de.roterfuchs.wahlkampf.data.AbhaengRoute
 import de.roterfuchs.wahlkampf.data.Format
+import de.roterfuchs.wahlkampf.data.Kontingent
+import de.roterfuchs.wahlkampf.data.Motivtausch
+import de.roterfuchs.wahlkampf.data.Uebersicht
 import de.roterfuchs.wahlkampf.data.Motiv
 import de.roterfuchs.wahlkampf.data.Plakat
 import de.roterfuchs.wahlkampf.data.PlakatStatus
@@ -41,7 +44,7 @@ class KarteScreenshotTest {
             CompositionLocalProvider(LocalInspectionMode provides true) {
                 Box(Modifier.fillMaxSize()) {
                     PlakatKarte(plakate, Modifier.fillMaxSize())
-                    KartenUeberlagerung(KartenZustand(plakate), {}, {}, {}, {}, {}, {})
+                    KartenUeberlagerung(KartenZustand(plakate, kontingent = Kontingent("Lichtenberg", "PLAKAT", 186, 200)), {}, {}, {}, {}, {}, {})
                 }
             }
         }
@@ -98,6 +101,22 @@ class KarteScreenshotTest {
                 oeffnen = {},
                 starten = {},
                 heute = LocalDate.of(2025, 2, 26),
+            )
+        }
+    }
+
+    @Test
+    fun material() = paparazzi.snapshot {
+        WahlkampfTheme(dunkel = true) {
+            MaterialInhalt(
+                Uebersicht(
+                    300, 214, 86,
+                    listOf(Kontingent("Lichtenberg", "PLAKAT", 186, 200), Kontingent("Lichtenberg", "GROSSFLAECHE", 28, 150)),
+                    listOf(Motivtausch("Motiv A", "Motiv D", "2025-02-01", 42)),
+                ),
+                darfSperrzonen = true,
+                zurueck = {},
+                exportieren = {},
             )
         }
     }

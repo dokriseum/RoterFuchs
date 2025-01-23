@@ -2,6 +2,7 @@ package de.roterfuchs.wahlkampf.plakate
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.roterfuchs.wahlkampf.data.Kontingent
 import de.roterfuchs.wahlkampf.data.Motiv
 import de.roterfuchs.wahlkampf.data.Plakat
 import de.roterfuchs.wahlkampf.data.PlakatRepository
@@ -21,6 +22,7 @@ data class KartenZustand(
     val nurAlte: Boolean = false,
     val fehler: Boolean = false,
     val jetzt: Instant = Instant.now(),
+    val kontingent: Kontingent? = null,
 ) {
     val sichtbar: List<Plakat>
         get() = plakate.filter { p ->
@@ -46,6 +48,9 @@ class PlakateViewModel(private val repo: PlakatRepository, private val gliederun
         runCatching { repo.motive() to repo.liste(gliederung) }
             .onSuccess { (m, p) -> _zustand.update { it.copy(motive = m, plakate = p, fehler = false, jetzt = Instant.now()) } }
             .onFailure { _zustand.update { it.copy(fehler = true) } }
+        runCatching { repo.uebersicht(gliederung) }.onSuccess { u ->
+            _zustand.update { it.copy(kontingent = u.kontingente.firstOrNull { k -> k.art == "PLAKAT" }) }
+        }
     }
 
     fun naechstesMotiv() = _zustand.update { z ->

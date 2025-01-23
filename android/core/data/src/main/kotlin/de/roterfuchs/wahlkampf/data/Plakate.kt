@@ -59,6 +59,21 @@ data class AbhaengRoute(
     val ersterAbstandMeter: Int? = null,
 )
 
+@Serializable
+data class Kontingent(val gliederung: String, val art: String, val genutzt: Int, val genehmigt: Int)
+
+@Serializable
+data class Motivtausch(val alt: String, val neu: String, val ab: String, val betroffen: Int)
+
+@Serializable
+data class Uebersicht(
+    val bestellt: Int,
+    val haengen: Int,
+    val uebrig: Int,
+    val kontingente: List<Kontingent> = emptyList(),
+    val motivtausch: List<Motivtausch> = emptyList(),
+)
+
 sealed interface StatusErgebnis {
     data class Gespeichert(val plakat: Plakat) : StatusErgebnis
     data class Konflikt(val aktuell: Plakat) : StatusErgebnis
@@ -146,5 +161,14 @@ class PlakatRepository(private val api: Api, private val abgleich: Abgleich) {
             parameter("lat", ort.lat)
             parameter("lon", ort.lon)
         }.body()
+    }
+
+    suspend fun uebersicht(gliederung: String): Uebersicht = with(api) {
+        client.get("api/plakate/uebersicht") { mitToken(); parameter("gliederung", gliederung) }.body()
+    }
+
+    /** @param art "csv" oder "geojson" */
+    suspend fun export(gliederung: String, art: String): ByteArray = with(api) {
+        client.get("api/plakate/export.$art") { mitToken(); parameter("gliederung", gliederung) }.body()
     }
 }

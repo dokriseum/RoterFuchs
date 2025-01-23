@@ -71,6 +71,10 @@ fun KartenUeberlagerung(
             Chip(z.status?.text ?: "Status", z.status != null, status)
             Chip("Älter 14 Tage", z.nurAlte, alte)
         }
+        z.kontingent?.takeIf { it.genutzt >= it.genehmigt * 0.9 }?.let { k ->
+            Spacer(Modifier.height(10.dp))
+            Hinweis("${k.gliederung}: ${k.genutzt} von ${k.genehmigt} genehmigten Plakaten hängen", HinweisArt.WARNUNG)
+        }
         if (z.fehler) {
             Spacer(Modifier.height(10.dp))
             Hinweis("Plakate konnten nicht geladen werden.", HinweisArt.WARNUNG)

@@ -50,6 +50,7 @@ import de.roterfuchs.wahlkampf.haustuer.RouteWaehlenScreen
 import de.roterfuchs.wahlkampf.haustuer.TuerScreen
 import de.roterfuchs.wahlkampf.heute.HeuteScreen
 import de.roterfuchs.wahlkampf.plakate.AbhaengenScreen
+import de.roterfuchs.wahlkampf.plakate.MaterialScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatKarte
 import de.roterfuchs.wahlkampf.plakate.PlakatKarteScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatSetzenScreen
@@ -69,6 +70,7 @@ import org.maplibre.android.geometry.LatLng
 @Serializable object PlakatSetzenZiel
 @Serializable object SpontanZiel
 @Serializable object AbhaengenZiel
+@Serializable object MaterialZiel
 @Serializable object HaustuerZiel
 @Serializable data class LaufrouteZiel(val id: String)
 @Serializable data class TuerZiel(val route: String, val tuer: String)
@@ -155,7 +157,7 @@ fun WahlkampfApp(container: AppContainer) {
                     setzen = { nav.navigate(PlakatSetzenZiel) },
                     oeffnen = { nav.navigate(PlakatZiel(it)) },
                     abhaengen = { nav.navigate(AbhaengenZiel) },
-                    material = { },
+                    material = { nav.navigate(MaterialZiel) },
                 )
             }
             composable<PlakatSetzenZiel> {
@@ -171,6 +173,14 @@ fun WahlkampfApp(container: AppContainer) {
                             nav.popBackStack()
                         }
                     },
+                )
+            }
+            composable<MaterialZiel> {
+                MaterialScreen(
+                    container.plakate,
+                    gliederung,
+                    darfSperrzonen = ich?.rollen.orEmpty().any { it.rolle == "KOORDINATION" },
+                    zurueck = { nav.popBackStack() },
                 )
             }
             composable<AbhaengenZiel> {
