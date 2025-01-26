@@ -23,3 +23,24 @@ insert into konto.rolle (person_id, gliederung_id, rolle) values
     ('9e8d7c65-4b3a-4219-8f7e-1a2b3c4d5e04', '00000000-0000-0000-0000-000000001112', 'MITGLIED'),
     ('1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c05', '00000000-0000-0000-0000-000000001111', 'UNTERSTUETZER')
 on conflict do nothing;
+
+-- Infostand mit Genehmigung zum Ausprobieren, immer am nächsten Samstag
+insert into aktion.aktion (id, gliederung_id, typ, titel, ort_text, ort, beginn, ende, treffpunkt, personen_benoetigt, sichtbarkeit, angelegt_von)
+values ('30000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000001111', 'INFOSTAND', 'Nöldnerplatz, am S-Bahnhof', 'Nöldnerplatz',
+        st_setsrid(st_makepoint(13.4855, 52.5036), 4326)::geography,
+        date_trunc('week', now()) + interval '5 days 10 hours', date_trunc('week', now()) + interval '5 days 14 hours',
+        'Ausgang S-Bahn', 6, 'OEFFENTLICH', '2b1d6a1e-6f0e-4d7a-9a51-0c6f3c1f9a01')
+on conflict (id) do nothing;
+
+insert into aktion.schicht (id, aktion_id, beginn, ende, plaetze)
+select '30000000-0000-0000-0000-0000000000a1', '30000000-0000-0000-0000-000000000001', beginn, beginn + interval '2 hours', 3
+from aktion.aktion where id = '30000000-0000-0000-0000-000000000001'
+on conflict (id) do nothing;
+insert into aktion.schicht (id, aktion_id, beginn, ende, plaetze)
+select '30000000-0000-0000-0000-0000000000a2', '30000000-0000-0000-0000-000000000001', beginn + interval '2 hours', ende, 3
+from aktion.aktion where id = '30000000-0000-0000-0000-000000000001'
+on conflict (id) do nothing;
+
+insert into aktion.genehmigung (aktion_id, behoerde, aktenzeichen, status, bis)
+values ('30000000-0000-0000-0000-000000000001', 'Bezirksamt Lichtenberg', 'LI-2025-0118', 'GENEHMIGT', '2025-03-31')
+on conflict do nothing;

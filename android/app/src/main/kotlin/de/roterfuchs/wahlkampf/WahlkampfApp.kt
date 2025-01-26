@@ -38,6 +38,7 @@ import de.roterfuchs.wahlkampf.aktionen.AktionDetailScreen
 import de.roterfuchs.wahlkampf.aktionen.AktionenScreen
 import de.roterfuchs.wahlkampf.aktionen.AngemeldetScreen
 import de.roterfuchs.wahlkampf.aktionen.SpontanScreen
+import de.roterfuchs.wahlkampf.aktionen.StrichlisteScreen
 import de.roterfuchs.wahlkampf.data.Aktion
 import de.roterfuchs.wahlkampf.data.Ich
 import de.roterfuchs.wahlkampf.design.GrosserTitel
@@ -78,6 +79,7 @@ import org.maplibre.android.geometry.LatLng
 @Serializable data class PlakatZiel(val id: String, val neu: Boolean = false)
 @Serializable data class AktionZiel(val id: String)
 @Serializable data class AngemeldetZiel(val aktion: String, val schicht: String)
+@Serializable data class StrichlisteZiel(val aktion: String)
 
 private val tabs = listOf(
     Tab("Heute", Icons.Outlined.Home) to HeuteZiel,
@@ -242,6 +244,7 @@ fun WahlkampfApp(container: AppContainer) {
                     zurueck = { nav.popBackStack() },
                     inKalender = { inKalender(context, it) },
                     angemeldet = { a, s -> nav.navigate(AngemeldetZiel(a.id, s.id)) },
+                    strichliste = { nav.navigate(StrichlisteZiel(it.id)) },
                 )
             }
             composable<AngemeldetZiel> { e ->
@@ -262,6 +265,13 @@ fun WahlkampfApp(container: AppContainer) {
                         },
                         fertig = { nav.popBackStack(AktionenZiel, inclusive = false) || nav.popBackStack() },
                     )
+                }
+            }
+            composable<StrichlisteZiel> { e ->
+                val id = e.toRoute<StrichlisteZiel>().aktion
+                val aktion by produceState<Aktion?>(null) { value = runCatching { container.aktionen.eine(id) }.getOrNull() }
+                aktion?.let { a ->
+                    StrichlisteScreen(container.aktionen, a, zurueck = { nav.popBackStack() }, einladen = { }, anliegen = { })
                 }
             }
             composable<KontakteZiel> { Platzhalter("Kontakte") }

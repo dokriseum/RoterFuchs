@@ -4,6 +4,8 @@ import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import de.roterfuchs.wahlkampf.data.Aktion
 import de.roterfuchs.wahlkampf.data.AktionsTyp
+import de.roterfuchs.wahlkampf.data.Genehmigung
+import de.roterfuchs.wahlkampf.data.Strichliste
 import de.roterfuchs.wahlkampf.data.Reichweite
 import de.roterfuchs.wahlkampf.data.Schicht
 import de.roterfuchs.wahlkampf.data.Sichtbarkeit
@@ -52,7 +54,11 @@ class AktionenScreenshotTest {
     @Test
     fun detail() = paparazzi.snapshot {
         WahlkampfTheme(dunkel = true) {
-            AktionDetailInhalt(beispiel[0].copy(treffpunkt = "Ausgang S-Bahn"), null, {}, {}, {}, {})
+            AktionDetailInhalt(
+                beispiel[0].copy(treffpunkt = "Ausgang S-Bahn"),
+                null, {}, {}, {}, {},
+                genehmigung = Genehmigung("Bezirksamt Lichtenberg", "LI-2025-0118", "GENEHMIGT", "2025-03-31"),
+            )
         }
     }
 
@@ -81,6 +87,13 @@ class AktionenScreenshotTest {
     fun spontanWann() = paparazzi.snapshot {
         WahlkampfTheme(dunkel = true) {
             SpontanInhalt(SpontanZustand(schritt = 3, typ = AktionsTyp.PLAKATE, reichweite = Reichweite(11, 38, true, 4, 9), uhrzeit = "22:10"), {}, {}, {}, {}, {}, {}, {}, {})
+        }
+    }
+
+    @Test
+    fun strichliste() = paparazzi.snapshot {
+        WahlkampfTheme(dunkel = true) {
+            StrichlisteInhalt(beispiel[0], Strichliste(23, 140, 2), {}, {}, {}, {})
         }
     }
 }

@@ -42,17 +42,22 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import de.roterfuchs.wahlkampf.data.Aktion
 import de.roterfuchs.wahlkampf.data.AktionenRepository
+import de.roterfuchs.wahlkampf.data.AktionsTyp
+import de.roterfuchs.wahlkampf.data.Genehmigung
 import de.roterfuchs.wahlkampf.data.Schicht
 import de.roterfuchs.wahlkampf.data.Sichtbarkeit
 import de.roterfuchs.wahlkampf.data.tagKurz
 import de.roterfuchs.wahlkampf.data.zeitraum
 import de.roterfuchs.wahlkampf.design.Gruppe
+import de.roterfuchs.wahlkampf.design.HauptKnopf
 import de.roterfuchs.wahlkampf.design.Hinweis
 import de.roterfuchs.wahlkampf.design.HinweisArt
 import de.roterfuchs.wahlkampf.design.Kopfzeile
 import de.roterfuchs.wahlkampf.design.Trenner
 import de.roterfuchs.wahlkampf.design.Wahlkampf
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
 
 @Composable
 fun AktionDetailScreen(
@@ -61,13 +66,16 @@ fun AktionDetailScreen(
     zurueck: () -> Unit,
     inKalender: (Aktion) -> Unit,
     angemeldet: (Aktion, Schicht) -> Unit,
+    strichliste: (Aktion) -> Unit = {},
 ) {
     var aktion by remember { mutableStateOf<Aktion?>(null) }
+    var genehmigung by remember { mutableStateOf<Genehmigung?>(null) }
     var fehler by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(id) {
         runCatching { repo.eine(id) }.onSuccess { aktion = it }.onFailure { fehler = "Aktion nicht gefunden" }
+        if (aktion?.typ == AktionsTyp.INFOSTAND) genehmigung = repo.genehmigung(id)
     }
 
     AktionDetailInhalt(
@@ -89,6 +97,8 @@ fun AktionDetailScreen(
         abmelden = { s ->
             scope.launch { runCatching { repo.abmelden(id, s.id) }.onSuccess { aktion = it } }
         },
+        genehmigung = genehmigung,
+        strichliste = { aktion?.let(strichliste) },
     )
 }
 
@@ -100,6 +110,9 @@ fun AktionDetailInhalt(
     inKalender: (Aktion) -> Unit,
     anmelden: (Schicht) -> Unit,
     abmelden: (Schicht) -> Unit,
+    genehmigung: Genehmigung? = null,
+    strichliste: () -> Unit = {},
+    jetzt: Instant = Instant.now(),
 ) {
     val f = Wahlkampf.farben
     Column(Modifier.fillMaxSize().background(f.hintergrund).statusBarsPadding().navigationBarsPadding()) {
@@ -126,6 +139,20 @@ fun AktionDetailInhalt(
             aktion.treffpunkt?.let { InfoZeile(Icons.Outlined.Place, "Treffpunkt: $it") }
                 ?: aktion.ortText?.let { InfoZeile(Icons.Outlined.Place, it) }
             aktion.material?.let { InfoZeile(Icons.Outlined.Person, "Material: $it") }
+            genehmigung?.let { g ->
+                Spacer(Modifier.height(12.dp))
+                val bis = g.bis?.let { b -> LocalDate.parse(b).let { " · bis %02d.%02d.".format(it.dayOfMonth, it.monthValue) } } ?: ""
+                when (g.status) {
+                    "GENEHMIGT" -> Hinweis("Genehmigt · ${g.behoerde}\nAz. ${g.aktenzeichen ?: "?"}$bis", HinweisArt.OK)
+                    "BEANTRAGT" -> Hinweis("Genehmigung beantragt bei ${g.behoerde}", HinweisArt.INFO)
+                    else -> Hinweis("Nicht genehmigt! Bitte mit der Koordination sprechen.", HinweisArt.WARNUNG)
+                }
+            }
+            val laeuft = !jetzt.isBefore(aktion.beginn.minusSeconds(1800)) && jetzt.isBefore(aktion.ende)
+            if (aktion.typ == AktionsTyp.INFOSTAND && aktion.binDabei && laeuft) {
+                Spacer(Modifier.height(12.dp))
+                HauptKnopf("Strichliste öffnen", strichliste)
+            }
             fehler?.let {
                 Spacer(Modifier.height(12.dp))
                 Hinweis(it, HinweisArt.WARNUNG)

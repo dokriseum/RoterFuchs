@@ -4,6 +4,7 @@ import io.ktor.client.call.body
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
+import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import de.roterfuchs.wahlkampf.data.lokal.AktionEintrag
@@ -64,6 +65,14 @@ data class Aktion(
 }
 
 @Serializable
+data class Genehmigung(val behoerde: String, val aktenzeichen: String? = null, val status: String, val bis: String? = null)
+
+@Serializable
+data class Strichliste(val gespraeche: Int = 0, val flyer: Int = 0, val unterstuetzende: Int = 0) {
+    operator fun plus(o: Strichliste) = Strichliste(gespraeche + o.gespraeche, flyer + o.flyer, unterstuetzende + o.unterstuetzende)
+}
+
+@Serializable
 data class Spontanaktion(
     val gliederungId: String,
     val typ: AktionsTyp,
@@ -80,6 +89,9 @@ class AktionenRepository(private val api: Api, private val db: WahlkampfDb, priv
         abgleich.sender["ANMELDEN"] = Sender { e ->
             val (a, s) = e.ziel.split("/")
             with(api) { client.post("api/aktionen/$a/schichten/$s/teilnahme") { mitToken() } }
+        }
+        abgleich.sender["STRICH"] = Sender { e ->
+            with(api) { client.patch("api/aktionen/${e.ziel}/strichliste") { mitToken(); setBody(json.decodeFromString<Strichliste>(e.daten)) } }
         }
     }
 
@@ -128,5 +140,19 @@ class AktionenRepository(private val api: Api, private val db: WahlkampfDb, priv
             mitToken()
             setBody(s)
         }.body()
+    }
+
+    suspend fun genehmigung(id: String): Genehmigung? = runCatching {
+        with(api) { client.get("api/aktionen/$id/genehmigung") { mitToken() }.body<Genehmigung?>() }
+    }.getOrNull()
+
+    suspend fun strichliste(id: String): Strichliste = with(api) { client.get("api/aktionen/$id/strichliste") { mitToken() }.body() }
+
+    /** Schickt nur die Differenz. Ohne Netz wird sie gemerkt und später nachgereicht. */
+    suspend fun zaehlen(id: String, d: Strichliste): Strichliste? = try {
+        with(api) { client.patch("api/aktionen/$id/strichliste") { mitToken(); setBody(d) }.body() }
+    } catch (e: IOException) {
+        abgleich.merken("STRICH", id, json.encodeToString(d))
+        null
     }
 }
