@@ -37,6 +37,7 @@ import androidx.navigation.compose.rememberNavController
 import de.roterfuchs.wahlkampf.aktionen.AktionDetailScreen
 import de.roterfuchs.wahlkampf.aktionen.AktionenScreen
 import de.roterfuchs.wahlkampf.aktionen.AngemeldetScreen
+import de.roterfuchs.wahlkampf.aktionen.MaterialAusleihenScreen
 import de.roterfuchs.wahlkampf.aktionen.SpontanScreen
 import de.roterfuchs.wahlkampf.aktionen.StrichlisteScreen
 import de.roterfuchs.wahlkampf.data.Aktion
@@ -80,6 +81,7 @@ import org.maplibre.android.geometry.LatLng
 @Serializable data class AktionZiel(val id: String)
 @Serializable data class AngemeldetZiel(val aktion: String, val schicht: String)
 @Serializable data class StrichlisteZiel(val aktion: String)
+@Serializable data class MaterialAusleihenZiel(val aktion: String? = null)
 
 private val tabs = listOf(
     Tab("Heute", Icons.Outlined.Home) to HeuteZiel,
@@ -245,6 +247,8 @@ fun WahlkampfApp(container: AppContainer) {
                     inKalender = { inKalender(context, it) },
                     angemeldet = { a, s -> nav.navigate(AngemeldetZiel(a.id, s.id)) },
                     strichliste = { nav.navigate(StrichlisteZiel(it.id)) },
+                    material = container.material,
+                    materialAusleihen = { nav.navigate(MaterialAusleihenZiel(ziel.id)) },
                 )
             }
             composable<AngemeldetZiel> { e ->
@@ -266,6 +270,15 @@ fun WahlkampfApp(container: AppContainer) {
                         fertig = { nav.popBackStack(AktionenZiel, inclusive = false) || nav.popBackStack() },
                     )
                 }
+            }
+            composable<MaterialAusleihenZiel> { e ->
+                MaterialAusleihenScreen(
+                    container.material,
+                    gliederung,
+                    ich?.id,
+                    e.toRoute<MaterialAusleihenZiel>().aktion,
+                    zurueck = { nav.popBackStack() },
+                )
             }
             composable<StrichlisteZiel> { e ->
                 val id = e.toRoute<StrichlisteZiel>().aktion

@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Schedule
@@ -43,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import de.roterfuchs.wahlkampf.data.Aktion
 import de.roterfuchs.wahlkampf.data.AktionenRepository
 import de.roterfuchs.wahlkampf.data.AktionsTyp
+import de.roterfuchs.wahlkampf.data.Ausgeliehen
+import de.roterfuchs.wahlkampf.data.MaterialRepository
 import de.roterfuchs.wahlkampf.data.Genehmigung
 import de.roterfuchs.wahlkampf.data.Schicht
 import de.roterfuchs.wahlkampf.data.Sichtbarkeit
@@ -55,6 +58,7 @@ import de.roterfuchs.wahlkampf.design.HinweisArt
 import de.roterfuchs.wahlkampf.design.Kopfzeile
 import de.roterfuchs.wahlkampf.design.Trenner
 import de.roterfuchs.wahlkampf.design.Wahlkampf
+import de.roterfuchs.wahlkampf.design.Zeile
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -67,7 +71,10 @@ fun AktionDetailScreen(
     inKalender: (Aktion) -> Unit,
     angemeldet: (Aktion, Schicht) -> Unit,
     strichliste: (Aktion) -> Unit = {},
+    material: MaterialRepository? = null,
+    materialAusleihen: () -> Unit = {},
 ) {
+    var mitgebracht by remember { mutableStateOf<List<Ausgeliehen>>(emptyList()) }
     var aktion by remember { mutableStateOf<Aktion?>(null) }
     var genehmigung by remember { mutableStateOf<Genehmigung?>(null) }
     var fehler by remember { mutableStateOf<String?>(null) }
@@ -76,6 +83,7 @@ fun AktionDetailScreen(
     LaunchedEffect(id) {
         runCatching { repo.eine(id) }.onSuccess { aktion = it }.onFailure { fehler = "Aktion nicht gefunden" }
         if (aktion?.typ == AktionsTyp.INFOSTAND) genehmigung = repo.genehmigung(id)
+        material?.let { m -> runCatching { m.zurAktion(id) }.onSuccess { mitgebracht = it } }
     }
 
     AktionDetailInhalt(
@@ -99,6 +107,8 @@ fun AktionDetailScreen(
         },
         genehmigung = genehmigung,
         strichliste = { aktion?.let(strichliste) },
+        mitgebracht = mitgebracht,
+        materialAusleihen = materialAusleihen,
     )
 }
 
@@ -112,6 +122,8 @@ fun AktionDetailInhalt(
     abmelden: (Schicht) -> Unit,
     genehmigung: Genehmigung? = null,
     strichliste: () -> Unit = {},
+    mitgebracht: List<Ausgeliehen> = emptyList(),
+    materialAusleihen: () -> Unit = {},
     jetzt: Instant = Instant.now(),
 ) {
     val f = Wahlkampf.farben
@@ -169,6 +181,17 @@ fun AktionDetailInhalt(
                 aktion.schichten.forEachIndexed { i, s ->
                     if (i > 0) Trenner()
                     SchichtZeile(s, anmelden, abmelden)
+                }
+            }
+            if (aktion.typ == AktionsTyp.INFOSTAND || mitgebracht.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
+                Gruppe {
+                    Text("Wer bringt was?", style = MaterialTheme.typography.titleMedium, color = f.text, modifier = Modifier.padding(16.dp))
+                    mitgebracht.forEach { m ->
+                        Zeile(m.name + if (m.anzahl > 1) " (${m.anzahl})" else "", symbol = Icons.Outlined.Inventory2, pfeil = false)
+                    }
+                    if (mitgebracht.isNotEmpty()) Trenner()
+                    Zeile("Material ausleihen", onClick = materialAusleihen)
                 }
             }
             Spacer(Modifier.height(24.dp))

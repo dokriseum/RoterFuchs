@@ -44,3 +44,17 @@ on conflict (id) do nothing;
 insert into aktion.genehmigung (aktion_id, behoerde, aktenzeichen, status, bis)
 values ('30000000-0000-0000-0000-000000000001', 'Bezirksamt Lichtenberg', 'LI-2025-0118', 'GENEHMIGT', '2025-03-31')
 on conflict do nothing;
+
+insert into material.gegenstand (id, gliederung_id, name, art, anzahl, knapp_ab, lagerort) values
+    ('40000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000001111', 'Pavillon', 'LEIHEN', 2, null, 'Lager Kreisbüro'),
+    ('40000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000001111', 'Klapptisch', 'LEIHEN', 3, null, 'Lager Kreisbüro'),
+    ('40000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000001111', 'Flyer „Bezahlbar wohnen“', 'VERBRAUCH', 1200, 2000, 'Lager Kreisbüro'),
+    ('40000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000001111', 'Kugelschreiber', 'VERBRAUCH', 300, 100, 'Lager Kreisbüro'),
+    ('40000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000001111', 'Sonnenschirm', 'LEIHEN', 1, null, 'Lager Kreisbüro')
+on conflict (id) do nothing;
+
+insert into material.ausleihe (id, gegenstand_id, person_id, aktion_id, bis) values
+    ('41000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001', '7c3e2f10-1b8d-4c55-8f0e-5d2a9b7c4e02',
+     '30000000-0000-0000-0000-000000000001', date_trunc('week', now()) + interval '5 days 18 hours'),
+    ('41000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000005', '9e8d7c65-4b3a-4219-8f7e-1a2b3c4d5e04', null, null)
+on conflict (id) do nothing;

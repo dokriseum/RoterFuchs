@@ -4,6 +4,8 @@ import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import de.roterfuchs.wahlkampf.data.Aktion
 import de.roterfuchs.wahlkampf.data.AktionsTyp
+import de.roterfuchs.wahlkampf.data.Ausgeliehen
+import de.roterfuchs.wahlkampf.data.Gegenstand
 import de.roterfuchs.wahlkampf.data.Genehmigung
 import de.roterfuchs.wahlkampf.data.Strichliste
 import de.roterfuchs.wahlkampf.data.Reichweite
@@ -94,6 +96,22 @@ class AktionenScreenshotTest {
     fun strichliste() = paparazzi.snapshot {
         WahlkampfTheme(dunkel = true) {
             StrichlisteInhalt(beispiel[0], Strichliste(23, 140, 2), {}, {}, {}, {})
+        }
+    }
+
+    @Test
+    fun material() = paparazzi.snapshot {
+        WahlkampfTheme(dunkel = true) {
+            MaterialAusleihenInhalt(
+                listOf(
+                    Gegenstand("1", "Pavillon", "LEIHEN", 2, 1, lagerort = "Lager Kreisbüro", ausgeliehen = listOf(Ausgeliehen("a", "m", "Mehmet Yılmaz", bis = t("2024-12-14T17:00:00Z")))),
+                    Gegenstand("2", "Klapptisch", "LEIHEN", 3, 3, lagerort = "Lager Kreisbüro"),
+                    Gegenstand("3", "Flyer „Bezahlbar wohnen“", "VERBRAUCH", 1200, 1200, knapp = true),
+                    Gegenstand("4", "Kugelschreiber", "VERBRAUCH", 300, 300),
+                    Gegenstand("5", "Sonnenschirm", "LEIHEN", 1, 0, lagerort = "Lager Kreisbüro", ausgeliehen = listOf(Ausgeliehen("b", "l", "Lea Schulz"))),
+                ),
+                MaterialFilter.ALLES, "ich", {}, {}, {}, {},
+            )
         }
     }
 }
