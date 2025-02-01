@@ -1,6 +1,7 @@
 package de.roterfuchs.wahlkampf
 
 import android.Manifest
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -21,6 +22,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -59,6 +63,7 @@ import de.roterfuchs.wahlkampf.plakate.PlakatSetzenScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatStatusScreen
 import de.roterfuchs.wahlkampf.start.AnmeldungScreen
 import de.roterfuchs.wahlkampf.start.GliederungScreen
+import de.roterfuchs.wahlkampf.start.OhneKontoScreen
 import kotlinx.serialization.Serializable
 import org.maplibre.android.geometry.LatLng
 
@@ -94,8 +99,14 @@ private val tabs = listOf(
 @Composable
 fun WahlkampfApp(container: AppContainer) {
     val angemeldet by container.sitzung.angemeldet.collectAsState()
+    var ohneKonto by rememberSaveable { mutableStateOf(false) }
     if (!angemeldet) {
-        AnmeldungScreen(container.anmeldung, ohneKonto = { /* TODO B10 */ })
+        if (ohneKonto) {
+            BackHandler { ohneKonto = false }
+            OhneKontoScreen(container.aktionen, zurueck = { ohneKonto = false })
+        } else {
+            AnmeldungScreen(container.anmeldung, ohneKonto = { ohneKonto = true })
+        }
         return
     }
 

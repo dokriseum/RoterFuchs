@@ -73,6 +73,9 @@ data class Strichliste(val gespraeche: Int = 0, val flyer: Int = 0, val unterstu
 }
 
 @Serializable
+data class GastAnmeldung(val schichtId: String, val vorname: String, val kontakt: String, val einverstanden: Boolean)
+
+@Serializable
 data class Spontanaktion(
     val gliederungId: String,
     val typ: AktionsTyp,
@@ -154,5 +157,14 @@ class AktionenRepository(private val api: Api, private val db: WahlkampfDb, priv
     } catch (e: IOException) {
         abgleich.merken("STRICH", id, json.encodeToString(d))
         null
+    }
+
+    // ohne Token, für Leute ohne Konto
+    suspend fun oeffentliche(gliederung: String): List<Aktion> = with(api) {
+        client.get("api/oeffentlich/aktionen") { parameter("gliederung", gliederung) }.body()
+    }
+
+    suspend fun alsGastAnmelden(a: GastAnmeldung) {
+        with(api) { client.post("api/oeffentlich/anmeldung") { setBody(a) } }
     }
 }
