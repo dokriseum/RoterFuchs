@@ -44,6 +44,8 @@ import de.roterfuchs.wahlkampf.aktionen.AngemeldetScreen
 import de.roterfuchs.wahlkampf.aktionen.MaterialAusleihenScreen
 import de.roterfuchs.wahlkampf.aktionen.SpontanScreen
 import de.roterfuchs.wahlkampf.aktionen.StrichlisteScreen
+import de.roterfuchs.wahlkampf.anliegen.AnliegenScreen
+import de.roterfuchs.wahlkampf.anliegen.Quelle
 import de.roterfuchs.wahlkampf.data.Aktion
 import de.roterfuchs.wahlkampf.data.Ich
 import de.roterfuchs.wahlkampf.design.GrosserTitel
@@ -87,6 +89,7 @@ import org.maplibre.android.geometry.LatLng
 @Serializable data class AngemeldetZiel(val aktion: String, val schicht: String)
 @Serializable data class StrichlisteZiel(val aktion: String)
 @Serializable data class MaterialAusleihenZiel(val aktion: String? = null)
+@Serializable data class AnliegenZiel(val quelle: Quelle = Quelle.HAUSTUER)
 
 private val tabs = listOf(
     Tab("Heute", Icons.Outlined.Home) to HeuteZiel,
@@ -162,7 +165,7 @@ fun WahlkampfApp(container: AppContainer) {
                     plakatSetzen = { nav.navigate(KarteZiel) },
                     spontan = { nav.navigate(SpontanZiel) },
                     haustuer = { nav.navigate(HaustuerZiel) },
-                    anliegen = { },
+                    anliegen = { nav.navigate(AnliegenZiel()) },
                 )
             }
             composable<KarteZiel> {
@@ -295,8 +298,11 @@ fun WahlkampfApp(container: AppContainer) {
                 val id = e.toRoute<StrichlisteZiel>().aktion
                 val aktion by produceState<Aktion?>(null) { value = runCatching { container.aktionen.eine(id) }.getOrNull() }
                 aktion?.let { a ->
-                    StrichlisteScreen(container.aktionen, a, zurueck = { nav.popBackStack() }, einladen = { }, anliegen = { })
+                    StrichlisteScreen(container.aktionen, a, zurueck = { nav.popBackStack() }, einladen = { }, anliegen = { nav.navigate(AnliegenZiel(Quelle.INFOSTAND)) })
                 }
+            }
+            composable<AnliegenZiel> { e ->
+                AnliegenScreen(container.anliegen, gliederung, e.toRoute<AnliegenZiel>().quelle, zurueck = { nav.popBackStack() })
             }
             composable<KontakteZiel> { Platzhalter("Kontakte") }
             composable<MehrZiel> { Platzhalter("Mehr") }

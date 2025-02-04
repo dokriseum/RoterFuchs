@@ -263,4 +263,14 @@ class Gebiete(private val jdbc: JdbcClient, private val mapper: ObjectMapper) {
         .param("geo", mapper.writeValueAsString(geometrie))
         .query(UUID::class.java)
         .single()
+
+    /** In welchem Gebiet liegt der Punkt? Für Stimmbezirk zum Anliegen, ohne die Adresse zu speichern */
+    fun an(lat: Double, lon: Double, art: GebietsArt): Gebiet? = gueltig(art).firstOrNull { g ->
+        jdbc.sql("select st_covers(flaeche, st_setsrid(st_makepoint(:lon, :lat), 4326)::geography) from gebiet.gebiet where id = :id")
+            .param("lon", lon)
+            .param("lat", lat)
+            .param("id", g.id)
+            .query(Boolean::class.java)
+            .single()
+    }
 }
