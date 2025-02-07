@@ -8,6 +8,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -39,6 +40,30 @@ class AnliegenController(private val s: AnliegenService, private val konten: Kon
     @GetMapping("/api/anliegen/{id}")
     fun eins(@PathVariable id: UUID) = s.finde(id)?.copy(token = null) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
 
+    /** H3: wer kommt für dieses Anliegen in Frage */
+    @GetMapping("/api/anliegen/{id}/stellen")
+    fun stellen(@PathVariable id: UUID): List<Zustaendig> {
+        val a = s.finde(id) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        val abteilung = konten.gliederung(s.gliederung(id))
+        val kreis = abteilung?.parentId?.let { konten.gliederung(it) }
+        val bezirk = kreis?.name?.removePrefix("Kreis ") ?: "Bezirk"
+        return listOfNotNull(
+            abteilung?.let { Zustaendig(Stelle.ABTEILUNG, it.name, "Abteilung") },
+            Zustaendig(Stelle.KANDIDIERENDE, "Kandidierende im Wahlkreis", "Wahlkreis $bezirk"),
+            Zustaendig(Stelle.FRAKTION, "Fraktion", "BVV $bezirk"),
+            Zustaendig(Stelle.FACHREFERAT, "Fachreferat Parteivorstand", fachreferate[a.thema] ?: "Allgemeines"),
+        )
+    }
+
+    @PostMapping("/api/anliegen/{id}/weiterleiten")
+    fun weiterleiten(@PathVariable id: UUID, @RequestBody an: Zustaendig) =
+        s.weiterleiten(id, an)?.copy(token = null) ?: throw ResponseStatusException(HttpStatus.CONFLICT, "schon beantwortet")
+
+    // TODO Berechtigung
+    @PatchMapping("/api/anliegen/{id}/status")
+    fun status(@PathVariable id: UUID, @RequestBody neu: StatusAenderung) =
+        s.status(id, neu)?.copy(token = null) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+
     /** H4: Statusseite für die Person, nur mit dem Link aus der Nachricht */
     @GetMapping("/api/oeffentlich/anliegen/{token}")
     fun status(@PathVariable token: String) = s.perToken(token)?.copy(id = UUID(0, 0), token = null)
@@ -48,5 +73,15 @@ class AnliegenController(private val s: AnliegenService, private val konten: Kon
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun kontaktLoeschen(@PathVariable token: String) {
         if (!s.kontaktLoeschen(token)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+    }
+
+    companion object {
+        val fachreferate = mapOf(
+            "Wohnen" to "Wohnen und Bauen",
+            "Bus und Bahn" to "Mobilität",
+            "Kita und Schule" to "Bildung",
+            "Sicherheit" to "Innen und Recht",
+            "Sauberkeit" to "Umwelt",
+        )
     }
 }

@@ -72,7 +72,7 @@ private val einwilligungText = mapOf(
 )
 
 @Composable
-fun AnliegenScreen(repo: AnliegenRepository, gliederung: String, quelle: Quelle, zurueck: () -> Unit) {
+fun AnliegenScreen(repo: AnliegenRepository, gliederung: String, quelle: Quelle, zurueck: () -> Unit, gespeichert: (String?) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var q by remember { mutableStateOf(quelle) }
@@ -113,7 +113,7 @@ fun AnliegenScreen(repo: AnliegenRepository, gliederung: String, quelle: Quelle,
                 val ort = standort(context)
                 val n = NeuesAnliegen(gliederung, q.name, thema, text.trim(), ort?.latitude, ort?.longitude, einwilligung?.takeIf { antwort })
                 runCatching { repo.aufnehmen(n) }
-                    .onSuccess { zurueck() }
+                    .onSuccess { gespeichert(it?.id) }
                     .onFailure { fehler = true }
             }
         },
@@ -258,7 +258,7 @@ fun EinwilligungInhalt(
             "Bestätigt, zurück zum Anliegen",
             {
                 val weg = if (kontakt.contains('@')) "EMAIL" else "SMS"
-                fertig(AnliegenKontakt(vorname.trim(), kontakt.trim(), weg, s))
+                fertig(AnliegenKontakt(vorname.trim(), kontakt.trim(), weg, s, einwilligungText[s] ?: einwilligungText["de"]))
             },
             Modifier.fillMaxWidth().navigationBarsPadding().padding(20.dp),
             aktiv = ok && vorname.isNotBlank() && kontakt.isNotBlank(),

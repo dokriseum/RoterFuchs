@@ -3,6 +3,7 @@ package de.roterfuchs.wahlkampf.anliegen
 import de.roterfuchs.wahlkampf.gebiet.Gebiete
 import de.roterfuchs.wahlkampf.gebiet.GebietsArt
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -12,7 +13,11 @@ import java.time.LocalDate
 import java.util.UUID
 
 @Service
-class AnliegenService(private val jdbc: JdbcClient, private val gebiete: Gebiete) {
+class AnliegenService(
+    private val jdbc: JdbcClient,
+    private val gebiete: Gebiete,
+    @Value("\${wahlkampf.anliegen.frist-tage:14}") private val fristTage: Long,
+) {
 
     private val log = LoggerFactory.getLogger(javaClass)
     private val zufall = SecureRandom()
@@ -45,19 +50,55 @@ class AnliegenService(private val jdbc: JdbcClient, private val gebiete: Gebiete
         }
         n.kontakt?.let { k ->
             jdbc.sql(
-                "insert into anliegen.kontakt (anliegen_id, vorname, kontakt, weg, sprache, eingewilligt) values (:id, :v, :k, :w, :s, now())"
+                """
+                insert into anliegen.kontakt (anliegen_id, vorname, kontakt, weg, sprache, einwilligung_text, eingewilligt)
+                values (:id, :v, :k, :w, :s, :e, now())
+                """
             )
                 .param("id", id)
                 .param("v", k.vorname)
                 .param("k", k.kontakt)
                 .param("w", k.weg)
                 .param("s", k.sprache)
+                .param("e", k.einwilligungText)
                 .update()
         }
         schritt(id, AnliegenStatus.NEU, null)
         val a = finde(id)!!
         if (a.token != null) log.info("Statusseite für Anliegen {}: /api/oeffentlich/anliegen/{}", a.nummer, a.token)
         return a
+    }
+
+    @Transactional
+    fun weiterleiten(id: UUID, an: Zustaendig): Anliegen? {
+        val n = jdbc.sql(
+            """
+            update anliegen.anliegen
+               set status = 'WEITERGELEITET', stelle = :s, zustaendig = :z, frist = current_date + :tage::int
+             where id = :id and status <> 'BEANTWORTET'
+            """
+        )
+            .param("s", an.stelle.name)
+            .param("z", an.name)
+            .param("tage", fristTage)
+            .param("id", id)
+            .update()
+        if (n == 0) return null
+        schritt(id, AnliegenStatus.WEITERGELEITET, "an ${an.name}")
+        return finde(id)
+    }
+
+    @Transactional
+    fun status(id: UUID, neu: StatusAenderung): Anliegen? {
+        val n = jdbc.sql("update anliegen.anliegen set status = :s where id = :id").param("s", neu.status.name).param("id", id).update()
+        if (n == 0) return null
+        schritt(id, neu.status, neu.text)
+        if (neu.status == AnliegenStatus.BEANTWORTET) {
+            // nach der Antwort brauchen wir den Kontakt nicht mehr, die Statusseite bleibt
+            jdbc.sql("delete from anliegen.kontakt where anliegen_id = :id").param("id", id).update()
+            jdbc.sql("update anliegen.anliegen set frist = null where id = :id").param("id", id).update()
+        }
+        return finde(id)
     }
 
     fun schritt(id: UUID, status: AnliegenStatus, text: String?) {
@@ -73,6 +114,11 @@ class AnliegenService(private val jdbc: JdbcClient, private val gebiete: Gebiete
         .query { rs, _ -> anliegen(rs) }
         .optional()
         .orElse(null)
+
+    fun gliederung(id: UUID): UUID = jdbc.sql("select gliederung_id from anliegen.anliegen where id = :id")
+        .param("id", id)
+        .query(UUID::class.java)
+        .single()
 
     fun perToken(token: String): Anliegen? = jdbc.sql("select * from anliegen.anliegen where token = :t")
         .param("t", token)
@@ -111,6 +157,7 @@ class AnliegenService(private val jdbc: JdbcClient, private val gebiete: Gebiete
             rs.getString("stimmbezirk"),
             AnliegenStatus.valueOf(rs.getString("status")),
             rs.getString("zustaendig"),
+            rs.getString("stelle")?.let { Stelle.valueOf(it) },
             rs.getObject("frist", LocalDate::class.java),
             rs.getBoolean("antwort_gewuenscht"),
             rs.getTimestamp("erstellt").toInstant(),

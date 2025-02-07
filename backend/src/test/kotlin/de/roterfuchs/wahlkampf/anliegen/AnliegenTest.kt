@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
+import java.time.LocalDate
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -39,5 +40,22 @@ class AnliegenTest {
         assertEquals("Schimmel im Treppenhaus", danach.text)
         assertNull(danach.token)
         assertNull(s.perToken(token))
+    }
+
+    @Test
+    fun `weiterleiten setzt Frist, Antwort loescht Kontakt`() {
+        val a = s.aufnehmen(
+            NeuesAnliegen(UUID.randomUUID(), "HAUSTUER", "Wohnen", "Aufzug seit Wochen kaputt", kontakt = Kontakt("Murat", "0176 1234567", "SMS", "tr")),
+            UUID.randomUUID(),
+        )
+        val w = s.weiterleiten(a.id, Zustaendig(Stelle.FRAKTION, "Fraktion", "BVV Lichtenberg"))!!
+        assertEquals(AnliegenStatus.WEITERGELEITET, w.status)
+        assertEquals(LocalDate.now().plusDays(14), w.frist)
+        assertEquals("an Fraktion", w.verlauf.last().text)
+
+        val b = s.status(a.id, StatusAenderung(AnliegenStatus.BEANTWORTET, "Hausverwaltung angeschrieben"))!!
+        assertNull(b.frist)
+        assertNotNull(s.perToken(a.token!!))
+        assertNull(s.weiterleiten(a.id, Zustaendig(Stelle.ABTEILUNG, "Abt. Karlshorst", "Abteilung")))
     }
 }

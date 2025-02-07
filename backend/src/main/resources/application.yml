@@ -30,3 +30,6 @@ wahlkampf:
   wahltag: 2025-02-23
   # Berlin: eine Woche nach der Wahl muss alles ab sein
   abhaengen-tage: 7
+  anliegen:
+    # RUE-06, Antwortfrist ab Weiterleitung
+    frist-tage: 14

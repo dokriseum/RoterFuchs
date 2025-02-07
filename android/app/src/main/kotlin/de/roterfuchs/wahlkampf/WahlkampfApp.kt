@@ -46,6 +46,7 @@ import de.roterfuchs.wahlkampf.aktionen.SpontanScreen
 import de.roterfuchs.wahlkampf.aktionen.StrichlisteScreen
 import de.roterfuchs.wahlkampf.anliegen.AnliegenScreen
 import de.roterfuchs.wahlkampf.anliegen.Quelle
+import de.roterfuchs.wahlkampf.anliegen.WeiterleitenScreen
 import de.roterfuchs.wahlkampf.data.Aktion
 import de.roterfuchs.wahlkampf.data.Ich
 import de.roterfuchs.wahlkampf.design.GrosserTitel
@@ -90,6 +91,7 @@ import org.maplibre.android.geometry.LatLng
 @Serializable data class StrichlisteZiel(val aktion: String)
 @Serializable data class MaterialAusleihenZiel(val aktion: String? = null)
 @Serializable data class AnliegenZiel(val quelle: Quelle = Quelle.HAUSTUER)
+@Serializable data class WeiterleitenZiel(val id: String)
 
 private val tabs = listOf(
     Tab("Heute", Icons.Outlined.Home) to HeuteZiel,
@@ -302,7 +304,17 @@ fun WahlkampfApp(container: AppContainer) {
                 }
             }
             composable<AnliegenZiel> { e ->
-                AnliegenScreen(container.anliegen, gliederung, e.toRoute<AnliegenZiel>().quelle, zurueck = { nav.popBackStack() })
+                AnliegenScreen(
+                    container.anliegen,
+                    gliederung,
+                    e.toRoute<AnliegenZiel>().quelle,
+                    zurueck = { nav.popBackStack() },
+                    // offline gemerkt: dann eben später weiterleiten
+                    gespeichert = { id -> if (id == null) nav.popBackStack() else nav.navigate(WeiterleitenZiel(id)) { popUpTo<AnliegenZiel> { inclusive = true } } },
+                )
+            }
+            composable<WeiterleitenZiel> { e ->
+                WeiterleitenScreen(container.anliegen, e.toRoute<WeiterleitenZiel>().id, zurueck = { nav.popBackStack() })
             }
             composable<KontakteZiel> { Platzhalter("Kontakte") }
             composable<MehrZiel> { Platzhalter("Mehr") }
