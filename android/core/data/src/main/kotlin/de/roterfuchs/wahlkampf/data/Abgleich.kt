@@ -13,6 +13,8 @@ import androidx.work.WorkerParameters
 import de.roterfuchs.wahlkampf.data.lokal.Ausstehend
 import de.roterfuchs.wahlkampf.data.lokal.WahlkampfDb
 import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpStatusCode
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -40,9 +42,18 @@ class Abgleich(private val context: Context, private val db: WahlkampfDb) {
         WorkManager.getInstance(context).enqueueUniqueWork("abgleich", ExistingWorkPolicy.APPEND_OR_REPLACE, anfrage)
     }
 
+    /** Konflikt: mein Stand wird nochmal geschickt und überschreibt den Server */
+    suspend fun meinerGilt(nr: Long) {
+        db.ausstehend().erzwingen(nr)
+        anstossen()
+    }
+
+    suspend fun soLassen(nr: Long) = db.ausstehend().erledigt(nr)
+
     /** @return true wenn alles durch ist */
     suspend fun abarbeiten(): Boolean {
         for (e in db.ausstehend().alle()) {
+            if (e.konflikt != null) continue
             val s = sender[e.art]
             if (s == null) {
                 Log.w("Abgleich", "kein Sender für ${e.art}")
@@ -55,8 +66,12 @@ class Abgleich(private val context: Context, private val db: WahlkampfDb) {
                 db.ausstehend().fehlgeschlagen(e.nr, ex.message)
                 return false
             } catch (ex: ClientRequestException) {
-                // 4xx: nochmal senden bringt nichts, Eintrag bleibt aber sichtbar
-                db.ausstehend().fehlgeschlagen(e.nr, "${ex.response.status.value}")
+                if (ex.response.status == HttpStatusCode.Conflict) {
+                    db.ausstehend().konflikt(e.nr, ex.response.bodyAsText())
+                } else {
+                    // 4xx: nochmal senden bringt nichts, Eintrag bleibt aber sichtbar
+                    db.ausstehend().fehlgeschlagen(e.nr, "${ex.response.status.value}")
+                }
             }
         }
         return true

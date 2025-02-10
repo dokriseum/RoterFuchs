@@ -65,6 +65,7 @@ fun HeuteScreen(
     spontan: () -> Unit,
     haustuer: () -> Unit,
     anliegen: () -> Unit,
+    abgleich: () -> Unit,
 ) {
     val f = Wahlkampf.farben
     var heute by remember { mutableStateOf<List<Aktion>>(emptyList()) }
@@ -93,6 +94,7 @@ fun HeuteScreen(
             Hinweis(
                 "Offline · $wartend ${if (wartend == 1) "Eintrag wartet" else "Einträge warten"} auf Netz",
                 HinweisArt.WARNUNG,
+                Modifier.clickable(onClick = abgleich),
                 symbol = Icons.Outlined.WifiOff,
             )
             Spacer(Modifier.height(12.dp))

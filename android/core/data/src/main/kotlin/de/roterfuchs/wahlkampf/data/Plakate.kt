@@ -104,7 +104,13 @@ class PlakatRepository(private val api: Api, private val abgleich: Abgleich) {
         }
         abgleich.sender["STATUS"] = Sender { e ->
             val a = json.decodeFromString<StatusAenderung>(e.daten)
-            with(api) { client.put("api/plakate/${e.ziel}/status") { mitToken(); setBody(a) } }
+            with(api) {
+                client.put("api/plakate/${e.ziel}/status") {
+                    mitToken()
+                    if (e.erzwingen) parameter("erzwingen", true)
+                    setBody(a)
+                }
+            }
         }
     }
 

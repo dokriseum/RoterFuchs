@@ -58,6 +58,7 @@ import de.roterfuchs.wahlkampf.haustuer.LeitfadenScreen
 import de.roterfuchs.wahlkampf.haustuer.RouteWaehlenScreen
 import de.roterfuchs.wahlkampf.haustuer.TuerScreen
 import de.roterfuchs.wahlkampf.heute.HeuteScreen
+import de.roterfuchs.wahlkampf.mehr.AbgleichScreen
 import de.roterfuchs.wahlkampf.plakate.AbhaengenScreen
 import de.roterfuchs.wahlkampf.plakate.MaterialScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatKarte
@@ -92,6 +93,7 @@ import org.maplibre.android.geometry.LatLng
 @Serializable data class MaterialAusleihenZiel(val aktion: String? = null)
 @Serializable data class AnliegenZiel(val quelle: Quelle = Quelle.HAUSTUER)
 @Serializable data class WeiterleitenZiel(val id: String)
+@Serializable object AbgleichZiel
 
 private val tabs = listOf(
     Tab("Heute", Icons.Outlined.Home) to HeuteZiel,
@@ -168,6 +170,7 @@ fun WahlkampfApp(container: AppContainer) {
                     spontan = { nav.navigate(SpontanZiel) },
                     haustuer = { nav.navigate(HaustuerZiel) },
                     anliegen = { nav.navigate(AnliegenZiel()) },
+                    abgleich = { nav.navigate(AbgleichZiel) },
                 )
             }
             composable<KarteZiel> {
@@ -315,6 +318,9 @@ fun WahlkampfApp(container: AppContainer) {
             }
             composable<WeiterleitenZiel> { e ->
                 WeiterleitenScreen(container.anliegen, e.toRoute<WeiterleitenZiel>().id, zurueck = { nav.popBackStack() })
+            }
+            composable<AbgleichZiel> {
+                AbgleichScreen(container.abgleich, zurueck = { nav.popBackStack() })
             }
             composable<KontakteZiel> { Platzhalter("Kontakte") }
             composable<MehrZiel> { Platzhalter("Mehr") }

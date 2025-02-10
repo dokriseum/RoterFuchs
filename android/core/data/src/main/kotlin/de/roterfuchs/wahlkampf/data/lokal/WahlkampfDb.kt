@@ -11,6 +11,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
@@ -35,6 +37,9 @@ data class Ausstehend(
     val erstellt: Long = System.currentTimeMillis(),
     val versuche: Int = 0,
     val fehler: String? = null,
+    /** Antwort des Servers bei 409, bleibt liegen bis jemand entscheidet (PER-02) */
+    val konflikt: String? = null,
+    val erzwingen: Boolean = false,
 )
 
 @Dao
@@ -74,9 +79,15 @@ interface AusstehendDao {
 
     @Query("update ausstehend set versuche = versuche + 1, fehler = :fehler where nr = :nr")
     suspend fun fehlgeschlagen(nr: Long, fehler: String?)
+
+    @Query("update ausstehend set konflikt = :antwort where nr = :nr")
+    suspend fun konflikt(nr: Long, antwort: String)
+
+    @Query("update ausstehend set konflikt = null, fehler = null, erzwingen = 1 where nr = :nr")
+    suspend fun erzwingen(nr: Long)
 }
 
-@Database(entities = [AktionEintrag::class, Ausstehend::class], version = 1)
+@Database(entities = [AktionEintrag::class, Ausstehend::class], version = 2)
 abstract class WahlkampfDb : RoomDatabase() {
     abstract fun aktionen(): AktionDao
     abstract fun ausstehend(): AusstehendDao
@@ -87,7 +98,15 @@ abstract class WahlkampfDb : RoomDatabase() {
             val schluessel = DbSchluessel.holen(context)
             return Room.databaseBuilder(context, WahlkampfDb::class.java, "wahlkampf.db")
                 .openHelperFactory(SupportOpenHelperFactory(schluessel))
+                .addMigrations(VON_1_AUF_2)
                 .build()
         }
+    }
+}
+
+val VON_1_AUF_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("alter table ausstehend add column konflikt TEXT")
+        db.execSQL("alter table ausstehend add column erzwingen INTEGER NOT NULL DEFAULT 0")
     }
 }
