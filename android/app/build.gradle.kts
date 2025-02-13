@@ -44,6 +44,7 @@ dependencies {
     implementation(project(":feature:plakate"))
     implementation(project(":feature:haustuer"))
     implementation(project(":feature:anliegen"))
+    implementation(project(":feature:kontakte"))
     implementation(project(":feature:mehr"))
 
     implementation(libs.androidx.core.ktx)
