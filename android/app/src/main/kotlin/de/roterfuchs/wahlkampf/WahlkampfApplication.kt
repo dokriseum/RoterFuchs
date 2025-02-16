@@ -9,6 +9,7 @@ import de.roterfuchs.wahlkampf.data.Anmeldung
 import de.roterfuchs.wahlkampf.data.Api
 import de.roterfuchs.wahlkampf.data.AnliegenRepository
 import de.roterfuchs.wahlkampf.data.HaustuerRepository
+import de.roterfuchs.wahlkampf.data.KontakteRepository
 import de.roterfuchs.wahlkampf.data.KontoRepository
 import de.roterfuchs.wahlkampf.data.MaterialRepository
 import de.roterfuchs.wahlkampf.data.NachrichtenQuelle
@@ -47,4 +48,5 @@ class AppContainer(app: Application) {
     val material = MaterialRepository(api)
     val anliegen = AnliegenRepository(api, abgleich)
     val visitenkarte = VisitenkartenSpeicher(app)
+    val kontakte = KontakteRepository(api, db)
 }

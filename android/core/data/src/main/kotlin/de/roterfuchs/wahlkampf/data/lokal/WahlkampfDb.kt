@@ -42,6 +42,28 @@ data class Ausstehend(
     val erzwingen: Boolean = false,
 )
 
+/** NET-05: bleibt auf dem Gerät, geht nie an den Server */
+@Entity(tableName = "kontakt")
+data class Kontakt(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val ort: String? = null,
+    val notiz: String? = null,
+    val kennengelernt: Long = System.currentTimeMillis(),
+)
+
+@Dao
+interface KontaktDao {
+    @Query("select * from kontakt where name like :s or ort like :s or notiz like :s order by kennengelernt desc")
+    fun suchen(s: String): Flow<List<Kontakt>>
+
+    @Upsert
+    suspend fun speichern(k: Kontakt)
+
+    @Query("delete from kontakt where id = :id")
+    suspend fun loeschen(id: Long)
+}
+
 @Dao
 interface AktionDao {
     @Query("select * from aktion where gliederungId = :g order by beginn")
@@ -87,10 +109,11 @@ interface AusstehendDao {
     suspend fun erzwingen(nr: Long)
 }
 
-@Database(entities = [AktionEintrag::class, Ausstehend::class], version = 2)
+@Database(entities = [AktionEintrag::class, Ausstehend::class, Kontakt::class], version = 3)
 abstract class WahlkampfDb : RoomDatabase() {
     abstract fun aktionen(): AktionDao
     abstract fun ausstehend(): AusstehendDao
+    abstract fun kontakte(): KontaktDao
 
     companion object {
         fun oeffnen(context: Context): WahlkampfDb {
@@ -98,7 +121,7 @@ abstract class WahlkampfDb : RoomDatabase() {
             val schluessel = DbSchluessel.holen(context)
             return Room.databaseBuilder(context, WahlkampfDb::class.java, "wahlkampf.db")
                 .openHelperFactory(SupportOpenHelperFactory(schluessel))
-                .addMigrations(VON_1_AUF_2)
+                .addMigrations(VON_1_AUF_2, VON_2_AUF_3)
                 .build()
         }
     }
@@ -108,5 +131,14 @@ val VON_1_AUF_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("alter table ausstehend add column konflikt TEXT")
         db.execSQL("alter table ausstehend add column erzwingen INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+val VON_2_AUF_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `kontakt` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+                "`ort` TEXT, `notiz` TEXT, `kennengelernt` INTEGER NOT NULL)"
+        )
     }
 }

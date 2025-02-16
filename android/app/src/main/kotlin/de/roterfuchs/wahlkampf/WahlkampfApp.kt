@@ -58,6 +58,7 @@ import de.roterfuchs.wahlkampf.haustuer.LeitfadenScreen
 import de.roterfuchs.wahlkampf.haustuer.RouteWaehlenScreen
 import de.roterfuchs.wahlkampf.haustuer.TuerScreen
 import de.roterfuchs.wahlkampf.heute.HeuteScreen
+import de.roterfuchs.wahlkampf.kontakte.EinladenScreen
 import de.roterfuchs.wahlkampf.kontakte.KontakteScreen
 import de.roterfuchs.wahlkampf.kontakte.VisitenkarteScreen
 import de.roterfuchs.wahlkampf.kontakte.VisitenkarteTeilenScreen
@@ -99,6 +100,7 @@ import org.maplibre.android.geometry.LatLng
 @Serializable object AbgleichZiel
 @Serializable object VisitenkarteZiel
 @Serializable object TeilenZiel
+@Serializable object EinladenZiel
 
 private val tabs = listOf(
     Tab("Heute", Icons.Outlined.Home) to HeuteZiel,
@@ -308,7 +310,7 @@ fun WahlkampfApp(container: AppContainer) {
                 val id = e.toRoute<StrichlisteZiel>().aktion
                 val aktion by produceState<Aktion?>(null) { value = runCatching { container.aktionen.eine(id) }.getOrNull() }
                 aktion?.let { a ->
-                    StrichlisteScreen(container.aktionen, a, zurueck = { nav.popBackStack() }, einladen = { }, anliegen = { nav.navigate(AnliegenZiel(Quelle.INFOSTAND)) })
+                    StrichlisteScreen(container.aktionen, a, zurueck = { nav.popBackStack() }, einladen = { nav.navigate(EinladenZiel) }, anliegen = { nav.navigate(AnliegenZiel(Quelle.INFOSTAND)) })
                 }
             }
             composable<AnliegenZiel> { e ->
@@ -327,7 +329,10 @@ fun WahlkampfApp(container: AppContainer) {
             composable<AbgleichZiel> {
                 AbgleichScreen(container.abgleich, zurueck = { nav.popBackStack() })
             }
-            composable<KontakteZiel> { KontakteScreen(visitenkarte = { nav.navigate(VisitenkarteZiel) }) }
+            composable<KontakteZiel> {
+                KontakteScreen(container.kontakte, visitenkarte = { nav.navigate(VisitenkarteZiel) }, einladen = { nav.navigate(EinladenZiel) })
+            }
+            composable<EinladenZiel> { EinladenScreen(container.kontakte, gliederung, fertig = { nav.popBackStack() }) }
             composable<VisitenkarteZiel> {
                 VisitenkarteScreen(container.visitenkarte, container.konto, zurueck = { nav.popBackStack() }, teilen = { nav.navigate(TeilenZiel) })
             }

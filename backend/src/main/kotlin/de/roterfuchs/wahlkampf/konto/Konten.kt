@@ -113,4 +113,15 @@ class Konten(private val jdbc: JdbcClient) {
         .param("g", gliederungenMitUnterbau(listOf(gliederung)))
         .query(UUID::class.java)
         .set()
+
+    fun rolleGeben(person: UUID, gliederung: UUID, rolle: Rolle, quelle: String = "LOKAL") {
+        jdbc.sql(
+            "insert into konto.rolle (person_id, gliederung_id, rolle, quelle) values (:p, :g, :r, :q) on conflict do nothing"
+        )
+            .param("p", person)
+            .param("g", gliederung)
+            .param("r", rolle.name)
+            .param("q", quelle)
+            .update()
+    }
 }

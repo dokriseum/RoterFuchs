@@ -33,3 +33,7 @@ wahlkampf:
   anliegen:
     # RUE-06, Antwortfrist ab Weiterleitung
     frist-tage: 14
+  web-url: http://localhost:8080
+  einladung:
+    # TODO richtige Seite vom Landesverband eintragen
+    antrag-url: https://www.spd.de/
