@@ -5,10 +5,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Groups
@@ -16,7 +14,6 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -49,7 +46,6 @@ import de.roterfuchs.wahlkampf.anliegen.Quelle
 import de.roterfuchs.wahlkampf.anliegen.WeiterleitenScreen
 import de.roterfuchs.wahlkampf.data.Aktion
 import de.roterfuchs.wahlkampf.data.Ich
-import de.roterfuchs.wahlkampf.design.GrosserTitel
 import de.roterfuchs.wahlkampf.design.Tab
 import de.roterfuchs.wahlkampf.design.TabLeiste
 import de.roterfuchs.wahlkampf.design.Wahlkampf
@@ -63,6 +59,9 @@ import de.roterfuchs.wahlkampf.kontakte.KontakteScreen
 import de.roterfuchs.wahlkampf.kontakte.VisitenkarteScreen
 import de.roterfuchs.wahlkampf.kontakte.VisitenkarteTeilenScreen
 import de.roterfuchs.wahlkampf.mehr.AbgleichScreen
+import de.roterfuchs.wahlkampf.mehr.BenachrichtigungenScreen
+import de.roterfuchs.wahlkampf.mehr.KontoScreen
+import de.roterfuchs.wahlkampf.mehr.MehrInhalt
 import de.roterfuchs.wahlkampf.plakate.AbhaengenScreen
 import de.roterfuchs.wahlkampf.plakate.MaterialScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatKarte
@@ -101,6 +100,8 @@ import org.maplibre.android.geometry.LatLng
 @Serializable object VisitenkarteZiel
 @Serializable object TeilenZiel
 @Serializable object EinladenZiel
+@Serializable object BenachrichtigungenZiel
+@Serializable object KontoZiel
 
 private val tabs = listOf(
     Tab("Heute", Icons.Outlined.Home) to HeuteZiel,
@@ -337,15 +338,25 @@ fun WahlkampfApp(container: AppContainer) {
                 VisitenkarteScreen(container.visitenkarte, container.konto, zurueck = { nav.popBackStack() }, teilen = { nav.navigate(TeilenZiel) })
             }
             composable<TeilenZiel> { VisitenkarteTeilenScreen(container.visitenkarte, fertig = { nav.popBackStack() }) }
-            composable<MehrZiel> { Platzhalter("Mehr") }
+            composable<MehrZiel> {
+                MehrInhalt(
+                    ich,
+                    container.sitzung.gliederungId,
+                    wartend.size,
+                    profil = { nav.navigate(GliederungZiel) },
+                    benachrichtigungen = { nav.navigate(BenachrichtigungenZiel) },
+                    abgleich = { nav.navigate(AbgleichZiel) },
+                    material = { nav.navigate(MaterialZiel) },
+                    konto = { nav.navigate(KontoZiel) },
+                )
+            }
+            composable<BenachrichtigungenZiel> { BenachrichtigungenScreen(container.nachrichten, zurueck = { nav.popBackStack() }) }
+            composable<KontoZiel> {
+                KontoScreen(container.konto, zurueck = { nav.popBackStack() }, abmelden = {
+                    container.konto.vergessen()
+                    container.sitzung.abmelden()
+                })
+            }
         }
-    }
-}
-
-@Composable
-private fun Platzhalter(titel: String) {
-    Box(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp)) {
-        GrosserTitel(titel)
-        Text("kommt noch", color = Wahlkampf.farben.text2, modifier = Modifier.padding(top = 72.dp))
     }
 }

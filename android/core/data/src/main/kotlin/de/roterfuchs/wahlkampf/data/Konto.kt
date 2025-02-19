@@ -1,7 +1,9 @@
 package de.roterfuchs.wahlkampf.data
 
 import io.ktor.client.call.body
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsText
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -19,6 +21,14 @@ class KontoRepository(private val api: Api) {
         val ich: Ich = with(api) { client.get("api/me") { mitToken() }.body() }
         zwischenspeicher = ich
         return ich
+    }
+
+    /** DS-05, als JSON so wie der Server es liefert */
+    suspend fun export(): String = with(api) { client.get("api/me/export") { mitToken() }.bodyAsText() }
+
+    suspend fun loeschen() {
+        with(api) { client.delete("api/me") { mitToken() } }
+        zwischenspeicher = null
     }
 
     fun vergessen() {
