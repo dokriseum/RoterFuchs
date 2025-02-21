@@ -170,7 +170,8 @@ fun WahlkampfApp(container: AppContainer) {
             composable<HeuteZiel> {
                 HeuteScreen(
                     vorname = ich?.name?.substringBefore(' '),
-                    wartend = wartend.size,
+                    wartend = wartend.count { it.konflikt == null },
+                    konflikte = wartend.count { it.konflikt != null },
                     aktionen = container.aktionen,
                     gliederung = gliederung,
                     oeffnen = { nav.navigate(AktionZiel(it)) },

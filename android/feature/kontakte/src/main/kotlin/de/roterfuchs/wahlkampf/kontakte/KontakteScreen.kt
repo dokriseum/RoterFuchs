@@ -194,7 +194,11 @@ fun VisitenkarteScreen(speicher: VisitenkartenSpeicher, konto: KontoRepository, 
             speicher.speichern(it)
         },
         zurueck = zurueck,
-        teilen = teilen,
+        teilen = {
+            // ohne Änderung war noch nichts gespeichert und der Teilen-Screen ging sofort wieder zu
+            speicher.speichern(k)
+            teilen()
+        },
     )
 }
 

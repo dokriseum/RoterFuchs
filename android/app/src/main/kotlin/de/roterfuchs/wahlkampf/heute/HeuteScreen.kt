@@ -58,6 +58,7 @@ private fun gruss(): String = when (LocalTime.now(berlin).hour) {
 fun HeuteScreen(
     vorname: String?,
     wartend: Int,
+    konflikte: Int,
     aktionen: AktionenRepository,
     gliederung: String,
     oeffnen: (String) -> Unit,
@@ -90,6 +91,14 @@ fun HeuteScreen(
             color = f.text,
             modifier = Modifier.padding(vertical = 12.dp),
         )
+        if (konflikte > 0) {
+            Hinweis(
+                if (konflikte == 1) "Ein Konflikt beim Abgleich. Bitte entscheiden." else "$konflikte Konflikte beim Abgleich. Bitte entscheiden.",
+                HinweisArt.WARNUNG,
+                Modifier.clickable(onClick = abgleich),
+            )
+            Spacer(Modifier.height(12.dp))
+        }
         if (wartend > 0) {
             Hinweis(
                 "Offline · $wartend ${if (wartend == 1) "Eintrag wartet" else "Einträge warten"} auf Netz",
