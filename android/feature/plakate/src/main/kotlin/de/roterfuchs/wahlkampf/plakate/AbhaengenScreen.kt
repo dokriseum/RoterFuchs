@@ -107,7 +107,11 @@ fun AbhaengenInhalt(
         val rest = ChronoUnit.DAYS.between(heute, frist)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Hinweis(
-                "Wahl ${if (heute.isAfter(wahl)) "war" else "ist"} am ${tag(wahl)} Euer Bezirk verlangt das Abhängen bis ${tag(frist)} " +
+                when {
+                    heute == wahl -> "Heute ist Wahl. "
+                    heute.isAfter(wahl) -> "Wahl war am ${tag(wahl)} "
+                    else -> "Wahl ist am ${tag(wahl)} "
+                } + "Euer Bezirk verlangt das Abhängen bis ${tag(frist)} " +
                     when {
                         rest > 1 -> "Noch $rest Tage."
                         rest == 1L -> "Noch 1 Tag."
