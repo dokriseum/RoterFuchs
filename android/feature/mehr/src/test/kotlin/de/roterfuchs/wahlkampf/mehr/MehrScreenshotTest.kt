@@ -3,6 +3,7 @@ package de.roterfuchs.wahlkampf.mehr
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import de.roterfuchs.wahlkampf.data.BenachrichtigungEinstellung
+import de.roterfuchs.wahlkampf.data.Darstellung
 import de.roterfuchs.wahlkampf.data.Ich
 import de.roterfuchs.wahlkampf.data.RollenZuordnung
 import de.roterfuchs.wahlkampf.data.lokal.Ausstehend
@@ -42,7 +43,7 @@ class MehrScreenshotTest {
     @Test
     fun mehr() = paparazzi.snapshot {
         val ich = Ich("1", "Helga Meier", listOf(RollenZuordnung("g", "Abt. Friedrichsfelde/Rummelsburg", "OV", "MITGLIED")))
-        WahlkampfTheme(dunkel = true) { MehrInhalt(ich, "g", 3, {}, {}, {}, {}, {}) }
+        WahlkampfTheme(dunkel = true) { MehrInhalt(ich, "g", 3, Darstellung.SYSTEM, {}, {}, {}, {}, {}, {}) }
     }
 
     @Test

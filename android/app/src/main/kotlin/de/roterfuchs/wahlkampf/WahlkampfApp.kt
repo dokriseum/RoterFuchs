@@ -134,6 +134,7 @@ fun WahlkampfApp(container: AppContainer) {
     val gliederung = container.sitzung.gliederungId.orEmpty()
     val ich by produceState<Ich?>(null, angemeldet) { value = runCatching { container.konto.ich() }.getOrNull() }
     val wartend by container.abgleich.ausstehend.collectAsState(emptyList())
+    val darstellung by container.darstellung.wert.collectAsState()
     val hinweise = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     LaunchedEffect(Unit) { hinweise.launch(Manifest.permission.POST_NOTIFICATIONS) }
 
@@ -344,6 +345,8 @@ fun WahlkampfApp(container: AppContainer) {
                     ich,
                     container.sitzung.gliederungId,
                     wartend.size,
+                    darstellung,
+                    darstellungAendern = container.darstellung::setzen,
                     profil = { nav.navigate(GliederungZiel) },
                     benachrichtigungen = { nav.navigate(BenachrichtigungenZiel) },
                     abgleich = { nav.navigate(AbgleichZiel) },

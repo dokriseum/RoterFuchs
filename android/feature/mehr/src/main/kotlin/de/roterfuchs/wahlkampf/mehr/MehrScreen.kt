@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
@@ -26,7 +27,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import de.roterfuchs.wahlkampf.data.Darstellung
 import de.roterfuchs.wahlkampf.data.Ich
+import de.roterfuchs.wahlkampf.design.ChipAuswahl
 import de.roterfuchs.wahlkampf.design.GrosserTitel
 import de.roterfuchs.wahlkampf.design.Gruppe
 import de.roterfuchs.wahlkampf.design.Trenner
@@ -46,6 +49,8 @@ fun MehrInhalt(
     ich: Ich?,
     gliederung: String?,
     wartend: Int,
+    darstellung: Darstellung,
+    darstellungAendern: (Darstellung) -> Unit,
     profil: () -> Unit,
     benachrichtigungen: () -> Unit,
     abgleich: () -> Unit,
@@ -83,6 +88,17 @@ fun MehrInhalt(
             Zeile("Material", untertitel = "Plakate, Kontingente, Export", symbol = Icons.Outlined.Inventory2, onClick = material)
             Trenner()
             Zeile("Konto und Daten", untertitel = "Export, Löschen", symbol = Icons.Outlined.Lock, onClick = konto)
+        }
+        Spacer(Modifier.height(12.dp))
+        Gruppe {
+            Zeile("Darstellung", symbol = Icons.Outlined.Contrast, pfeil = false)
+            ChipAuswahl(
+                Darstellung.entries,
+                setOf(darstellung),
+                { it.text },
+                darstellungAendern,
+                Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+            )
         }
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.Top) {
