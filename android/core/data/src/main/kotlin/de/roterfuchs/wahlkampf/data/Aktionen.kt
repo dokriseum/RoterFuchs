@@ -6,6 +6,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import de.roterfuchs.wahlkampf.data.lokal.AktionEintrag
 import de.roterfuchs.wahlkampf.data.lokal.WahlkampfDb
@@ -84,6 +85,17 @@ data class Spontanaktion(
     val inEinerStunde: Boolean = false,
     val umkreis: Boolean = true,
     val ganzeAbteilung: Boolean = false,
+)
+
+@Serializable
+data class Nachbereitung(
+    val teilnehmende: Int = 0,
+    val flyer: Int = 0,
+    val plakate: Int = 0,
+    val gespraeche: Int = 0,
+    val freitext: String? = null,
+    val fotos: Int = 0,
+    @Serializable(InstantSerializer::class) val am: Instant? = null,
 )
 
 class AktionenRepository(private val api: Api, private val db: WahlkampfDb, private val abgleich: Abgleich) {
@@ -166,5 +178,11 @@ class AktionenRepository(private val api: Api, private val db: WahlkampfDb, priv
 
     suspend fun alsGastAnmelden(a: GastAnmeldung) {
         with(api) { client.post("api/oeffentlich/anmeldung") { setBody(a) } }
+    }
+
+    suspend fun nachbereitung(id: String): Nachbereitung = with(api) { client.get("api/aktionen/$id/nachbereitung") { mitToken() }.body() }
+
+    suspend fun nachbereiten(id: String, n: Nachbereitung): Nachbereitung = with(api) {
+        client.put("api/aktionen/$id/nachbereitung") { mitToken(); setBody(n) }.body()
     }
 }

@@ -20,14 +20,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
-import androidx.navigation.toRoute
-import kotlinx.coroutines.launch
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -35,10 +33,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import de.roterfuchs.wahlkampf.aktionen.AktionDetailScreen
 import de.roterfuchs.wahlkampf.aktionen.AktionenScreen
 import de.roterfuchs.wahlkampf.aktionen.AngemeldetScreen
 import de.roterfuchs.wahlkampf.aktionen.MaterialAusleihenScreen
+import de.roterfuchs.wahlkampf.aktionen.NachbereitungScreen
 import de.roterfuchs.wahlkampf.aktionen.SpontanScreen
 import de.roterfuchs.wahlkampf.aktionen.StrichlisteScreen
 import de.roterfuchs.wahlkampf.anliegen.AnliegenScreen
@@ -71,6 +71,7 @@ import de.roterfuchs.wahlkampf.plakate.PlakatStatusScreen
 import de.roterfuchs.wahlkampf.start.AnmeldungScreen
 import de.roterfuchs.wahlkampf.start.GliederungScreen
 import de.roterfuchs.wahlkampf.start.OhneKontoScreen
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.maplibre.android.geometry.LatLng
 
@@ -102,6 +103,7 @@ import org.maplibre.android.geometry.LatLng
 @Serializable object EinladenZiel
 @Serializable object BenachrichtigungenZiel
 @Serializable object KontoZiel
+@Serializable data class NachbereitungZiel(val aktion: String, val titel: String)
 
 private val tabs = listOf(
     Tab("Heute", Icons.Outlined.Home) to HeuteZiel,
@@ -278,7 +280,12 @@ fun WahlkampfApp(container: AppContainer) {
                     strichliste = { nav.navigate(StrichlisteZiel(it.id)) },
                     material = container.material,
                     materialAusleihen = { nav.navigate(MaterialAusleihenZiel(ziel.id)) },
+                    nachbereiten = { nav.navigate(NachbereitungZiel(it.id, it.titel)) },
                 )
+            }
+            composable<NachbereitungZiel> { e ->
+                val ziel = e.toRoute<NachbereitungZiel>()
+                NachbereitungScreen(container.aktionen, ziel.aktion, ziel.titel, fertig = { nav.popBackStack() })
             }
             composable<AngemeldetZiel> { e ->
                 val ziel = e.toRoute<AngemeldetZiel>()

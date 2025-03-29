@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -18,8 +19,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -45,8 +46,8 @@ import de.roterfuchs.wahlkampf.data.Aktion
 import de.roterfuchs.wahlkampf.data.AktionenRepository
 import de.roterfuchs.wahlkampf.data.AktionsTyp
 import de.roterfuchs.wahlkampf.data.Ausgeliehen
-import de.roterfuchs.wahlkampf.data.MaterialRepository
 import de.roterfuchs.wahlkampf.data.Genehmigung
+import de.roterfuchs.wahlkampf.data.MaterialRepository
 import de.roterfuchs.wahlkampf.data.Schicht
 import de.roterfuchs.wahlkampf.data.Sichtbarkeit
 import de.roterfuchs.wahlkampf.data.tagKurz
@@ -56,6 +57,7 @@ import de.roterfuchs.wahlkampf.design.HauptKnopf
 import de.roterfuchs.wahlkampf.design.Hinweis
 import de.roterfuchs.wahlkampf.design.HinweisArt
 import de.roterfuchs.wahlkampf.design.Kopfzeile
+import de.roterfuchs.wahlkampf.design.RahmenKnopf
 import de.roterfuchs.wahlkampf.design.Trenner
 import de.roterfuchs.wahlkampf.design.Wahlkampf
 import de.roterfuchs.wahlkampf.design.Zeile
@@ -73,6 +75,7 @@ fun AktionDetailScreen(
     strichliste: (Aktion) -> Unit = {},
     material: MaterialRepository? = null,
     materialAusleihen: () -> Unit = {},
+    nachbereiten: (Aktion) -> Unit = {},
 ) {
     var mitgebracht by remember { mutableStateOf<List<Ausgeliehen>>(emptyList()) }
     var aktion by remember { mutableStateOf<Aktion?>(null) }
@@ -109,6 +112,7 @@ fun AktionDetailScreen(
         strichliste = { aktion?.let(strichliste) },
         mitgebracht = mitgebracht,
         materialAusleihen = materialAusleihen,
+        nachbereiten = { aktion?.let(nachbereiten) },
     )
 }
 
@@ -124,6 +128,7 @@ fun AktionDetailInhalt(
     strichliste: () -> Unit = {},
     mitgebracht: List<Ausgeliehen> = emptyList(),
     materialAusleihen: () -> Unit = {},
+    nachbereiten: () -> Unit = {},
     jetzt: Instant = Instant.now(),
 ) {
     val f = Wahlkampf.farben
@@ -164,6 +169,10 @@ fun AktionDetailInhalt(
             if (aktion.typ == AktionsTyp.INFOSTAND && aktion.binDabei && laeuft) {
                 Spacer(Modifier.height(12.dp))
                 HauptKnopf("Strichliste öffnen", strichliste)
+            }
+            if (aktion.binDabei && jetzt.isAfter(aktion.ende)) {
+                Spacer(Modifier.height(12.dp))
+                RahmenKnopf("Nachbereiten", nachbereiten, Modifier.fillMaxWidth())
             }
             fehler?.let {
                 Spacer(Modifier.height(12.dp))

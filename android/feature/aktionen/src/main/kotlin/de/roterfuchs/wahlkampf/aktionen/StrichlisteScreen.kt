@@ -100,14 +100,14 @@ fun StrichlisteInhalt(
             }
         }
         Box(Modifier.background(f.flaeche).navigationBarsPadding().padding(20.dp)) {
-            // TODO Nachbereitung (AKT-11) beim Beenden
+            // Nachbereitung geht erst nach dem Ende, über die Aktion
             RahmenKnopf("Stand beenden", zurueck)
         }
     }
 }
 
 @Composable
-private fun Zaehler(titel: String, wert: Int, aendern: (Int) -> Unit, schritt: Int = 1) {
+internal fun Zaehler(titel: String, wert: Int, aendern: (Int) -> Unit, schritt: Int = 1) {
     val f = Wahlkampf.farben
     Row(
         Modifier.fillMaxWidth().padding(bottom = 12.dp).background(f.flaeche, RoundedCornerShape(14.dp)).padding(16.dp),

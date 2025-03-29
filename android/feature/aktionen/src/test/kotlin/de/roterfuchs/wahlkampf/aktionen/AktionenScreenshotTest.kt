@@ -7,10 +7,11 @@ import de.roterfuchs.wahlkampf.data.AktionsTyp
 import de.roterfuchs.wahlkampf.data.Ausgeliehen
 import de.roterfuchs.wahlkampf.data.Gegenstand
 import de.roterfuchs.wahlkampf.data.Genehmigung
-import de.roterfuchs.wahlkampf.data.Strichliste
+import de.roterfuchs.wahlkampf.data.Nachbereitung
 import de.roterfuchs.wahlkampf.data.Reichweite
 import de.roterfuchs.wahlkampf.data.Schicht
 import de.roterfuchs.wahlkampf.data.Sichtbarkeit
+import de.roterfuchs.wahlkampf.data.Strichliste
 import de.roterfuchs.wahlkampf.design.WahlkampfTheme
 import org.junit.Rule
 import org.junit.Test
@@ -112,6 +113,13 @@ class AktionenScreenshotTest {
                 ),
                 MaterialFilter.ALLES, "ich", {}, {}, {}, {},
             )
+        }
+    }
+
+    @Test
+    fun nachbereitung() = paparazzi.snapshot {
+        WahlkampfTheme(dunkel = true) {
+            NachbereitungInhalt("Infostand Wochenmarkt Nöldnerplatz", Nachbereitung(teilnehmende = 4, flyer = 120, gespraeche = 14), null, {}, {}, {})
         }
     }
 }
