@@ -43,7 +43,7 @@ class MehrScreenshotTest {
     @Test
     fun mehr() = paparazzi.snapshot {
         val ich = Ich("1", "Helga Meier", listOf(RollenZuordnung("g", "Abt. Friedrichsfelde/Rummelsburg", "OV", "MITGLIED")))
-        WahlkampfTheme(dunkel = true) { MehrInhalt(ich, "g", 3, Darstellung.SYSTEM, {}, {}, {}, {}, {}, {}) }
+        WahlkampfTheme(dunkel = true) { MehrInhalt(ich, "g", 3, Darstellung.SYSTEM, {}, {}, {}, {}, {}, {}, {}) }
     }
 
     @Test

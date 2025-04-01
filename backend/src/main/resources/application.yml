@@ -37,3 +37,5 @@ wahlkampf:
   einladung:
     # TODO richtige Seite vom Landesverband eintragen
     antrag-url: https://www.spd.de/
+  ort:
+    verfall-monate: 24

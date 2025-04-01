@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +56,7 @@ fun MehrInhalt(
     benachrichtigungen: () -> Unit,
     abgleich: () -> Unit,
     material: () -> Unit,
+    standorte: () -> Unit,
     konto: () -> Unit,
 ) {
     val f = Wahlkampf.farben
@@ -86,6 +88,8 @@ fun MehrInhalt(
             )
             Trenner()
             Zeile("Material", untertitel = "Plakate, Kontingente, Export", symbol = Icons.Outlined.Inventory2, onClick = material)
+            Trenner()
+            Zeile("Standorte", untertitel = "bewerten", symbol = Icons.Outlined.StarOutline, onClick = standorte)
             Trenner()
             Zeile("Konto und Daten", untertitel = "Export, Löschen", symbol = Icons.Outlined.Lock, onClick = konto)
         }

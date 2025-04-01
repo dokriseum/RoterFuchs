@@ -62,6 +62,7 @@ import de.roterfuchs.wahlkampf.mehr.AbgleichScreen
 import de.roterfuchs.wahlkampf.mehr.BenachrichtigungenScreen
 import de.roterfuchs.wahlkampf.mehr.KontoScreen
 import de.roterfuchs.wahlkampf.mehr.MehrInhalt
+import de.roterfuchs.wahlkampf.orte.BewertenScreen
 import de.roterfuchs.wahlkampf.plakate.AbhaengenScreen
 import de.roterfuchs.wahlkampf.plakate.MaterialScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatKarte
@@ -103,6 +104,7 @@ import org.maplibre.android.geometry.LatLng
 @Serializable object EinladenZiel
 @Serializable object BenachrichtigungenZiel
 @Serializable object KontoZiel
+@Serializable object BewertenZiel
 @Serializable data class NachbereitungZiel(val aktion: String, val titel: String)
 
 private val tabs = listOf(
@@ -358,10 +360,23 @@ fun WahlkampfApp(container: AppContainer) {
                     benachrichtigungen = { nav.navigate(BenachrichtigungenZiel) },
                     abgleich = { nav.navigate(AbgleichZiel) },
                     material = { nav.navigate(MaterialZiel) },
+                    standorte = { nav.navigate(BewertenZiel) },
                     konto = { nav.navigate(KontoZiel) },
                 )
             }
             composable<BenachrichtigungenZiel> { BenachrichtigungenScreen(container.nachrichten, zurueck = { nav.popBackStack() }) }
+            composable<BewertenZiel> {
+                BewertenScreen(
+                    container.orte,
+                    gliederung,
+                    karte = { lat, lon ->
+                        if (lat != null && lon != null) {
+                            key(lat, lon) { PlakatKarte(emptyList(), Modifier.fillMaxSize(), mitte = LatLng(lat, lon), zoom = 16.0) }
+                        }
+                    },
+                    fertig = { nav.popBackStack() },
+                )
+            }
             composable<KontoZiel> {
                 KontoScreen(container.konto, zurueck = { nav.popBackStack() }, abmelden = {
                     container.konto.vergessen()

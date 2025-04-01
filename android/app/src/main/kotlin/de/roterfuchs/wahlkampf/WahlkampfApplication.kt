@@ -4,10 +4,9 @@ import android.app.Application
 import de.roterfuchs.wahlkampf.data.Abgleich
 import de.roterfuchs.wahlkampf.data.AbgleichQuelle
 import de.roterfuchs.wahlkampf.data.AktionenRepository
-import de.roterfuchs.wahlkampf.data.PlakatRepository
+import de.roterfuchs.wahlkampf.data.AnliegenRepository
 import de.roterfuchs.wahlkampf.data.Anmeldung
 import de.roterfuchs.wahlkampf.data.Api
-import de.roterfuchs.wahlkampf.data.AnliegenRepository
 import de.roterfuchs.wahlkampf.data.DarstellungSpeicher
 import de.roterfuchs.wahlkampf.data.HaustuerRepository
 import de.roterfuchs.wahlkampf.data.KontakteRepository
@@ -15,6 +14,8 @@ import de.roterfuchs.wahlkampf.data.KontoRepository
 import de.roterfuchs.wahlkampf.data.MaterialRepository
 import de.roterfuchs.wahlkampf.data.NachrichtenQuelle
 import de.roterfuchs.wahlkampf.data.NachrichtenRepository
+import de.roterfuchs.wahlkampf.data.OrteRepository
+import de.roterfuchs.wahlkampf.data.PlakatRepository
 import de.roterfuchs.wahlkampf.data.Sitzung
 import de.roterfuchs.wahlkampf.data.VisitenkartenSpeicher
 import de.roterfuchs.wahlkampf.data.lokal.WahlkampfDb
@@ -51,4 +52,5 @@ class AppContainer(app: Application) {
     val visitenkarte = VisitenkartenSpeicher(app)
     val kontakte = KontakteRepository(api, db)
     val darstellung = DarstellungSpeicher(app)
+    val orte = OrteRepository(api)
 }

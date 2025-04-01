@@ -46,6 +46,7 @@ dependencies {
     implementation(project(":feature:anliegen"))
     implementation(project(":feature:kontakte"))
     implementation(project(":feature:mehr"))
+    implementation(project(":feature:orte"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)

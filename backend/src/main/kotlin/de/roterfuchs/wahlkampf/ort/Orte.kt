@@ -1,0 +1,100 @@
+package de.roterfuchs.wahlkampf.ort
+
+import de.roterfuchs.wahlkampf.konto.Konten
+import de.roterfuchs.wahlkampf.konto.personId
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.http.HttpStatus
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.stereotype.Service
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
+import java.util.UUID
+
+enum class OrtTyp { INFOSTAND, VERTEILEN, PLAKAT }
+
+enum class Grund { LAUFKUNDSCHAFT, WETTERSCHUTZ, STROM, KONFLIKTE, GENEHMIGUNG_SCHWIERIG }
+
+data class Bewertung(
+    val gliederungId: UUID,
+    val name: String,
+    val lat: Double,
+    val lon: Double,
+    val typ: OrtTyp,
+    val sterne: Int,
+    val gruende: Set<Grund> = emptySet(),
+)
+
+data class Ort(val name: String, val lat: Double, val lon: Double, val schnitt: Double, val anzahl: Int, val gruende: List<Grund>)
+
+@Service
+class Orte(
+    private val jdbc: JdbcClient,
+    // ORT-04
+    @Value("\${wahlkampf.ort.verfall-monate:24}") private val verfallMonate: Int,
+) {
+
+    fun bewerten(b: Bewertung, von: UUID) {
+        jdbc.sql(
+            """
+            insert into ort.bewertung (gliederung_id, name, position, typ, sterne, gruende, von)
+            values (:g, :n, st_setsrid(st_makepoint(:lon, :lat), 4326)::geography, :t, :s, :gr::text[], :von)
+            """
+        )
+            .param("g", b.gliederungId)
+            .param("n", b.name.trim())
+            .param("lat", b.lat)
+            .param("lon", b.lon)
+            .param("t", b.typ.name)
+            .param("s", b.sterne)
+            .param("gr", b.gruende.joinToString(",", "{", "}") { it.name })
+            .param("von", von)
+            .update()
+    }
+
+    /** gleicher Name zählt als gleicher Ort, die Position ist der Mittelwert */
+    fun beste(gliederungen: Collection<UUID>, typ: OrtTyp): List<Ort> {
+        if (gliederungen.isEmpty()) return emptyList()
+        return jdbc.sql(
+            """
+            select name, avg(st_y(position::geometry)), avg(st_x(position::geometry)), avg(sterne), count(*),
+                   (select array_agg(g order by n desc) from (
+                        select g, count(*) n from ort.bewertung b2, unnest(b2.gruende) g
+                         where b2.name = b.name and b2.typ = :t and b2.am > now() - make_interval(months => :m)
+                         group by g) x)
+              from ort.bewertung b
+             where gliederung_id in (:g) and typ = :t and am > now() - make_interval(months => :m)
+             group by name
+             order by avg(sterne) desc, count(*) desc
+            """
+        )
+            .param("g", gliederungen)
+            .param("t", typ.name)
+            .param("m", verfallMonate)
+            .query { rs, _ ->
+                val gr = (rs.getArray(6)?.array as Array<*>?).orEmpty().map { Grund.valueOf(it as String) }
+                Ort(rs.getString(1), rs.getDouble(2), rs.getDouble(3), rs.getDouble(4), rs.getInt(5), gr)
+            }
+            .list()
+    }
+}
+
+@RestController
+class OrtController(private val orte: Orte, private val konten: Konten) {
+
+    @PostMapping("/api/orte/bewertungen")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun bewerten(@AuthenticationPrincipal jwt: Jwt, @RequestBody b: Bewertung) {
+        if (b.sterne !in 1..5 || b.name.isBlank()) throw ResponseStatusException(HttpStatus.BAD_REQUEST)
+        orte.bewerten(b, jwt.personId())
+    }
+
+    @GetMapping("/api/orte")
+    fun beste(@RequestParam gliederung: UUID, @RequestParam typ: OrtTyp) = orte.beste(konten.gliederungenMitUnterbau(listOf(gliederung)), typ)
+}
