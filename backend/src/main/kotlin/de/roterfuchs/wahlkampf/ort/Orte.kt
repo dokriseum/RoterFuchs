@@ -1,6 +1,7 @@
 package de.roterfuchs.wahlkampf.ort
 
 import de.roterfuchs.wahlkampf.konto.Konten
+import de.roterfuchs.wahlkampf.konto.Rolle
 import de.roterfuchs.wahlkampf.konto.personId
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
@@ -18,6 +19,11 @@ import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
 enum class OrtTyp { INFOSTAND, VERTEILEN, PLAKAT }
+
+/** nach Uhrzeit der Bewertung in Berlin, ORT-03 */
+enum class Tageszeit(val von: Int, val bis: Int) { VORMITTAG(6, 12), NACHMITTAG(12, 17), ABEND(17, 23) }
+
+data class Warnung(val orte: Int, val text: String)
 
 enum class Grund { LAUFKUNDSCHAFT, WETTERSCHUTZ, STROM, KONFLIKTE, GENEHMIGUNG_SCHWIERIG }
 
@@ -59,7 +65,7 @@ class Orte(
     }
 
     /** gleicher Name zählt als gleicher Ort, die Position ist der Mittelwert */
-    fun beste(gliederungen: Collection<UUID>, typ: OrtTyp): List<Ort> {
+    fun beste(gliederungen: Collection<UUID>, typ: OrtTyp, zeit: Tageszeit? = null): List<Ort> {
         if (gliederungen.isEmpty()) return emptyList()
         return jdbc.sql(
             """
@@ -70,6 +76,8 @@ class Orte(
                          group by g) x)
               from ort.bewertung b
              where gliederung_id in (:g) and typ = :t and am > now() - make_interval(months => :m)
+               and extract(hour from am at time zone 'Europe/Berlin') >= :von
+               and extract(hour from am at time zone 'Europe/Berlin') < :bis
              group by name
              order by avg(sterne) desc, count(*) desc
             """
@@ -77,11 +85,33 @@ class Orte(
             .param("g", gliederungen)
             .param("t", typ.name)
             .param("m", verfallMonate)
+            .param("von", zeit?.von ?: 0)
+            .param("bis", zeit?.bis ?: 24)
             .query { rs, _ ->
                 val gr = (rs.getArray(6)?.array as Array<*>?).orEmpty().map { Grund.valueOf(it as String) }
                 Ort(rs.getString(1), rs.getDouble(2), rs.getDouble(3), rs.getDouble(4), rs.getInt(5), gr)
             }
             .list()
+    }
+
+    /** ORT-05: nur Anzahl, keine Orte und keine Namen */
+    fun warnungen(gliederungen: Collection<UUID>): Warnung? {
+        if (gliederungen.isEmpty()) return null
+        val n = jdbc.sql(
+            """
+            select count(*) from (
+                select name from ort.bewertung
+                 where gliederung_id in (:g) and 'KONFLIKTE' = any(gruende) and am > now() - make_interval(months => :m)
+                 group by name having count(*) >= 2
+            ) x
+            """
+        )
+            .param("g", gliederungen)
+            .param("m", verfallMonate)
+            .query(Int::class.java)
+            .single()
+        if (n == 0) return null
+        return Warnung(n, "An $n ${if (n == 1) "Ort wurden" else "Orten wurden"} Teams mehrfach angefeindet. Details nur zusammengefasst.")
     }
 }
 
@@ -96,5 +126,12 @@ class OrtController(private val orte: Orte, private val konten: Konten) {
     }
 
     @GetMapping("/api/orte")
-    fun beste(@RequestParam gliederung: UUID, @RequestParam typ: OrtTyp) = orte.beste(konten.gliederungenMitUnterbau(listOf(gliederung)), typ)
+    fun beste(@RequestParam gliederung: UUID, @RequestParam typ: OrtTyp, @RequestParam(required = false) zeit: Tageszeit?) =
+        orte.beste(konten.gliederungenMitUnterbau(listOf(gliederung)), typ, zeit)
+
+    @GetMapping("/api/orte/warnungen")
+    fun warnungen(@AuthenticationPrincipal jwt: Jwt, @RequestParam gliederung: UUID): Warnung? {
+        if (!konten.hatRolle(jwt.personId(), gliederung, Rolle.KOORDINATION, Rolle.KAMPAGNENLEITUNG)) return null
+        return orte.warnungen(konten.gliederungenMitUnterbau(listOf(gliederung)))
+    }
 }

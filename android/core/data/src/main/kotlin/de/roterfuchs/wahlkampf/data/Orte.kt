@@ -20,6 +20,12 @@ enum class Grund(val text: String) {
 }
 
 @Serializable
+enum class Tageszeit(val text: String) { VORMITTAG("Vormittag"), NACHMITTAG("Nachmittag"), ABEND("Abend") }
+
+@Serializable
+data class Warnung(val orte: Int, val text: String)
+
+@Serializable
 data class Bewertung(
     val gliederungId: String,
     val name: String,
@@ -39,7 +45,17 @@ class OrteRepository(private val api: Api) {
         with(api) { client.post("api/orte/bewertungen") { mitToken(); setBody(b) } }
     }
 
-    suspend fun beste(gliederung: String, typ: OrtTyp): List<GuterOrt> = with(api) {
-        client.get("api/orte") { mitToken(); parameter("gliederung", gliederung); parameter("typ", typ.name) }.body()
+    suspend fun beste(gliederung: String, typ: OrtTyp, zeit: Tageszeit? = null): List<GuterOrt> = with(api) {
+        client.get("api/orte") {
+            mitToken()
+            parameter("gliederung", gliederung)
+            parameter("typ", typ.name)
+            if (zeit != null) parameter("zeit", zeit.name)
+        }.body()
     }
+
+    /** null heißt keine Warnung oder keine Koordination, der Server schickt dann nichts */
+    suspend fun warnungen(gliederung: String): Warnung? = runCatching {
+        with(api) { client.get("api/orte/warnungen") { mitToken(); parameter("gliederung", gliederung) }.body<Warnung>() }
+    }.getOrNull()
 }

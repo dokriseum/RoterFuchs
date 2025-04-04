@@ -89,7 +89,7 @@ fun MehrInhalt(
             Trenner()
             Zeile("Material", untertitel = "Plakate, Kontingente, Export", symbol = Icons.Outlined.Inventory2, onClick = material)
             Trenner()
-            Zeile("Standorte", untertitel = "bewerten", symbol = Icons.Outlined.StarOutline, onClick = standorte)
+            Zeile("Standorte", untertitel = "bewerten und Vorschläge", symbol = Icons.Outlined.StarOutline, onClick = standorte)
             Trenner()
             Zeile("Konto und Daten", untertitel = "Export, Löschen", symbol = Icons.Outlined.Lock, onClick = konto)
         }

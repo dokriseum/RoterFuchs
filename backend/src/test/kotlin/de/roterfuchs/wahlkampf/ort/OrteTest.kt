@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.simple.JdbcClient
 import java.util.UUID
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 @SpringBootTest
 @Import(TestDatenbank::class)
@@ -33,5 +34,16 @@ class OrteTest {
         assertEquals(2, liste[0].anzahl)
         assertEquals(Grund.LAUFKUNDSCHAFT, liste[0].gruende.first())
         assertEquals(1, liste[1].anzahl)
+    }
+
+    @Test
+    fun `Warnung erst ab zwei Meldungen am selben Ort`() {
+        val g = UUID.randomUUID()
+        val k = setOf(Grund.KONFLIKTE)
+        orte.bewerten(Bewertung(g, "Bahnhof", 52.5, 13.5, OrtTyp.VERTEILEN, 2, k), UUID.randomUUID())
+        assertNull(orte.warnungen(setOf(g)))
+        orte.bewerten(Bewertung(g, "Bahnhof", 52.5, 13.5, OrtTyp.INFOSTAND, 1, k), UUID.randomUUID())
+        orte.bewerten(Bewertung(g, "Markt", 52.51, 13.49, OrtTyp.INFOSTAND, 3, k), UUID.randomUUID())
+        assertEquals(1, orte.warnungen(setOf(g))?.orte)
     }
 }

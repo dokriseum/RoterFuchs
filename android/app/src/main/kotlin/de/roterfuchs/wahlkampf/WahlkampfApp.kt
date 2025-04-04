@@ -46,6 +46,7 @@ import de.roterfuchs.wahlkampf.anliegen.Quelle
 import de.roterfuchs.wahlkampf.anliegen.WeiterleitenScreen
 import de.roterfuchs.wahlkampf.data.Aktion
 import de.roterfuchs.wahlkampf.data.Ich
+import de.roterfuchs.wahlkampf.data.OrtTyp
 import de.roterfuchs.wahlkampf.design.Tab
 import de.roterfuchs.wahlkampf.design.TabLeiste
 import de.roterfuchs.wahlkampf.design.Wahlkampf
@@ -63,12 +64,16 @@ import de.roterfuchs.wahlkampf.mehr.BenachrichtigungenScreen
 import de.roterfuchs.wahlkampf.mehr.KontoScreen
 import de.roterfuchs.wahlkampf.mehr.MehrInhalt
 import de.roterfuchs.wahlkampf.orte.BewertenScreen
+import de.roterfuchs.wahlkampf.orte.Entwurf
+import de.roterfuchs.wahlkampf.orte.StandorteScreen
 import de.roterfuchs.wahlkampf.plakate.AbhaengenScreen
 import de.roterfuchs.wahlkampf.plakate.MaterialScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatKarte
 import de.roterfuchs.wahlkampf.plakate.PlakatKarteScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatSetzenScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatStatusScreen
+import de.roterfuchs.wahlkampf.plakate.Waerme
+import de.roterfuchs.wahlkampf.plakate.Waermekarte
 import de.roterfuchs.wahlkampf.start.AnmeldungScreen
 import de.roterfuchs.wahlkampf.start.GliederungScreen
 import de.roterfuchs.wahlkampf.start.OhneKontoScreen
@@ -104,7 +109,9 @@ import org.maplibre.android.geometry.LatLng
 @Serializable object EinladenZiel
 @Serializable object BenachrichtigungenZiel
 @Serializable object KontoZiel
-@Serializable object BewertenZiel
+@Serializable object StandorteZiel
+// lat/lon als Text, Double? kann Navigation 2.8 nicht
+@Serializable data class BewertenZiel(val name: String? = null, val lat: String? = null, val lon: String? = null, val typ: OrtTyp = OrtTyp.INFOSTAND)
 @Serializable data class NachbereitungZiel(val aktion: String, val titel: String)
 
 private val tabs = listOf(
@@ -360,15 +367,28 @@ fun WahlkampfApp(container: AppContainer) {
                     benachrichtigungen = { nav.navigate(BenachrichtigungenZiel) },
                     abgleich = { nav.navigate(AbgleichZiel) },
                     material = { nav.navigate(MaterialZiel) },
-                    standorte = { nav.navigate(BewertenZiel) },
+                    standorte = { nav.navigate(StandorteZiel) },
                     konto = { nav.navigate(KontoZiel) },
                 )
             }
             composable<BenachrichtigungenZiel> { BenachrichtigungenScreen(container.nachrichten, zurueck = { nav.popBackStack() }) }
-            composable<BewertenZiel> {
+            composable<StandorteZiel> {
+                StandorteScreen(
+                    container.orte,
+                    gliederung,
+                    karte = { orte ->
+                        Waermekarte(orte.map { Waerme(it.lat, it.lon, it.schnitt / 5) }, Modifier.fillMaxSize())
+                    },
+                    zurueck = { nav.popBackStack() },
+                    bewerten = { e -> nav.navigate(BewertenZiel(e.name.ifBlank { null }, e.lat?.toString(), e.lon?.toString(), e.typ)) },
+                )
+            }
+            composable<BewertenZiel> { e ->
+                val ziel = e.toRoute<BewertenZiel>()
                 BewertenScreen(
                     container.orte,
                     gliederung,
+                    vorgabe = Entwurf(ziel.name.orEmpty(), ziel.lat?.toDoubleOrNull(), ziel.lon?.toDoubleOrNull(), ziel.typ),
                     karte = { lat, lon ->
                         if (lat != null && lon != null) {
                             key(lat, lon) { PlakatKarte(emptyList(), Modifier.fillMaxSize(), mitte = LatLng(lat, lon), zoom = 16.0) }

@@ -73,30 +73,8 @@ fun PlakatKarte(
         Box(modifier.background(Wahlkampf.farben.flaeche))
         return
     }
-    val context = LocalContext.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val karte = remember {
-        MapLibre.getInstance(context)
-        MapView(context).apply { onCreate(null) }
-    }
+    val karte = rememberKarte()
     var stil by remember { mutableStateOf<Style?>(null) }
-
-    DisposableEffect(lifecycle) {
-        val beobachter = LifecycleEventObserver { _, e ->
-            when (e) {
-                Lifecycle.Event.ON_START -> karte.onStart()
-                Lifecycle.Event.ON_RESUME -> karte.onResume()
-                Lifecycle.Event.ON_PAUSE -> karte.onPause()
-                Lifecycle.Event.ON_STOP -> karte.onStop()
-                else -> {}
-            }
-        }
-        lifecycle.addObserver(beobachter)
-        onDispose {
-            lifecycle.removeObserver(beobachter)
-            karte.onDestroy()
-        }
-    }
 
     LaunchedEffect(karte) {
         karte.getMapAsync { map ->
@@ -128,6 +106,34 @@ fun PlakatKarte(
     }
 
     AndroidView({ karte }, modifier)
+}
+
+/** MapView am Lebenszyklus der Activity, für alle Karten gleich */
+@Composable
+internal fun rememberKarte(): MapView {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val karte = remember {
+        MapLibre.getInstance(context)
+        MapView(context).apply { onCreate(null) }
+    }
+    DisposableEffect(lifecycle) {
+        val beobachter = LifecycleEventObserver { _, e ->
+            when (e) {
+                Lifecycle.Event.ON_START -> karte.onStart()
+                Lifecycle.Event.ON_RESUME -> karte.onResume()
+                Lifecycle.Event.ON_PAUSE -> karte.onPause()
+                Lifecycle.Event.ON_STOP -> karte.onStop()
+                else -> {}
+            }
+        }
+        lifecycle.addObserver(beobachter)
+        onDispose {
+            lifecycle.removeObserver(beobachter)
+            karte.onDestroy()
+        }
+    }
+    return karte
 }
 
 private const val QUELLE = "plakate"
