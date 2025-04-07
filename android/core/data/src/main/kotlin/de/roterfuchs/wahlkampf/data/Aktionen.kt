@@ -60,6 +60,7 @@ data class Aktion(
     val sichtbarkeit: Sichtbarkeit = Sichtbarkeit.GLIEDERUNG,
     val spontan: Boolean = false,
     val schichten: List<Schicht> = emptyList(),
+    val serieId: String? = null,
 ) {
     val frei get() = schichten.sumOf { it.frei }
     val binDabei get() = schichten.any { it.meinStatus != null }

@@ -66,6 +66,16 @@ class AktionenScreenshotTest {
     }
 
     @Test
+    fun serie() = paparazzi.snapshot {
+        WahlkampfTheme(dunkel = false) {
+            AktionDetailInhalt(
+                beispiel[0].copy(titel = "Wochenmarkt Roedeliusplatz", treffpunkt = "vor der Glaubenskirche", serieId = "w"),
+                null, {}, {}, {}, {},
+            )
+        }
+    }
+
+    @Test
     fun angemeldet() = paparazzi.snapshot {
         WahlkampfTheme(dunkel = false) {
             AngemeldetScreen(beispiel[0], beispiel[0].schichten[1], {}, {}, {}, {})

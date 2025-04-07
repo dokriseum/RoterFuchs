@@ -38,3 +38,5 @@ fun tagKurz(i: Instant): String {
 
 /** "Samstag, 19. Dezember" */
 fun tagLang(i: Instant): String = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMAN).format(i.atZone(berlin))
+
+fun wochentag(i: Instant): String = i.atZone(berlin).dayOfWeek.getDisplayName(TextStyle.FULL, Locale.GERMAN)

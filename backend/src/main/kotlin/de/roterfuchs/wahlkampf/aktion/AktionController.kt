@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 
@@ -70,7 +72,58 @@ class AktionController(
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Nur Koordination darf Aktionen anlegen")
         }
         if (!neu.ende.isAfter(neu.beginn)) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Ende vor Beginn")
-        val id = repo.anlegen(neu, jwt.personId())
-        return repo.finde(id, jwt.personId())!!
+        val w = neu.wiederholung ?: return repo.finde(repo.anlegen(neu, jwt.personId()), jwt.personId())!!
+
+        val termine = woechentlich(neu, w.bis)
+        if (termine.isEmpty()) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "bis liegt vor dem ersten Termin")
+        if (termine.size > MAX_TERMINE) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Höchstens $MAX_TERMINE Termine auf einmal")
+        }
+        val serie = UUID.randomUUID()
+        val ids = termine.map { repo.anlegen(it, jwt.personId(), serie) }
+        return repo.finde(ids.first(), jwt.personId())!!
+    }
+
+    @DeleteMapping("/serien/{serie}")
+    fun serieAbsagen(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable serie: UUID,
+        @RequestParam(required = false) ab: Instant?,
+    ): Map<String, Int> {
+        val g = repo.gliederungDerSerie(serie) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        if (!konten.hatRolle(jwt.personId(), g, Rolle.KOORDINATION, Rolle.KAMPAGNENLEITUNG)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN)
+        }
+        // TODO Angemeldete benachrichtigen, bisher sind die Termine einfach weg
+        return mapOf("abgesagt" to repo.serieAbsagen(serie, ab ?: Instant.now()))
+    }
+
+    companion object {
+        const val MAX_TERMINE = 26
+        private val BERLIN = ZoneId.of("Europe/Berlin")
+
+        /**
+         * Rechnet in Berliner Zeit, damit der Stand nach der Zeitumstellung
+         * weiter um 10 Uhr anfängt und nicht um 9 oder 11.
+         */
+        fun woechentlich(neu: NeueAktion, bis: LocalDate): List<NeueAktion> {
+            val beginn = neu.beginn.atZone(BERLIN)
+            val ende = neu.ende.atZone(BERLIN)
+            val schichten = neu.schichten.map { it.beginn.atZone(BERLIN) to it.ende.atZone(BERLIN) }
+            return generateSequence(0L) { it + 1 }
+                .takeWhile { !beginn.plusWeeks(it).toLocalDate().isAfter(bis) }
+                .take(MAX_TERMINE + 1)
+                .map { w ->
+                    neu.copy(
+                        beginn = beginn.plusWeeks(w).toInstant(),
+                        ende = ende.plusWeeks(w).toInstant(),
+                        schichten = neu.schichten.zip(schichten) { s, (b, e) ->
+                            s.copy(beginn = b.plusWeeks(w).toInstant(), ende = e.plusWeeks(w).toInstant())
+                        },
+                        wiederholung = null,
+                    )
+                }
+                .toList()
+        }
     }
 }

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -51,6 +52,7 @@ import de.roterfuchs.wahlkampf.data.MaterialRepository
 import de.roterfuchs.wahlkampf.data.Schicht
 import de.roterfuchs.wahlkampf.data.Sichtbarkeit
 import de.roterfuchs.wahlkampf.data.tagKurz
+import de.roterfuchs.wahlkampf.data.wochentag
 import de.roterfuchs.wahlkampf.data.zeitraum
 import de.roterfuchs.wahlkampf.design.Gruppe
 import de.roterfuchs.wahlkampf.design.HauptKnopf
@@ -153,6 +155,7 @@ fun AktionDetailInhalt(
                 Spacer(Modifier.height(12.dp))
             }
             InfoZeile(Icons.Outlined.Schedule, "${tagKurz(aktion.beginn)} · ${zeitraum(aktion.beginn, aktion.ende)}")
+            if (aktion.serieId != null) InfoZeile(Icons.Outlined.Repeat, "Jeden ${wochentag(aktion.beginn)}")
             aktion.treffpunkt?.let { InfoZeile(Icons.Outlined.Place, "Treffpunkt: $it") }
                 ?: aktion.ortText?.let { InfoZeile(Icons.Outlined.Place, it) }
             aktion.material?.let { InfoZeile(Icons.Outlined.Person, "Material: $it") }

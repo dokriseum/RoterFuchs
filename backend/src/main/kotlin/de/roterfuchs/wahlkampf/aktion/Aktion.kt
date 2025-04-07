@@ -1,6 +1,7 @@
 package de.roterfuchs.wahlkampf.aktion
 
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 
 enum class AktionsTyp { INFOSTAND, HAUSTUER, PLAKATE, VERTEILEN, VERANSTALTUNG }
@@ -37,6 +38,7 @@ data class Aktion(
     val sichtbarkeit: Sichtbarkeit,
     val spontan: Boolean = false,
     val schichten: List<Schicht> = emptyList(),
+    val serieId: UUID? = null,
 )
 
 data class NeueAktion(
@@ -54,6 +56,10 @@ data class NeueAktion(
     val sichtbarkeit: Sichtbarkeit = Sichtbarkeit.GLIEDERUNG,
     val schichten: List<NeueSchicht> = emptyList(),
     val spontan: Boolean = false,
+    val wiederholung: Wiederholung? = null,
 )
+
+/** Erstmal nur wöchentlich, z. B. jeden Samstag Wochenmarkt. bis ist inklusive. */
+data class Wiederholung(val bis: LocalDate)
 
 data class NeueSchicht(val beginn: Instant, val ende: Instant, val plaetze: Int = 2)

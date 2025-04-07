@@ -15,20 +15,20 @@ class AktionRepository(private val jdbc: JdbcClient) {
         a.id, a.gliederung_id, a.typ, a.titel, a.ort_text,
         st_y(a.ort::geometry) as lat, st_x(a.ort::geometry) as lon,
         a.beginn, a.ende, a.treffpunkt, a.personen_benoetigt, a.material,
-        a.ansprechperson_id, a.sichtbarkeit, a.spontan
+        a.ansprechperson_id, a.sichtbarkeit, a.spontan, a.serie_id
     """
 
     @Transactional
-    fun anlegen(neu: NeueAktion, von: UUID): UUID {
+    fun anlegen(neu: NeueAktion, von: UUID, serie: UUID? = null): UUID {
         val id = UUID.randomUUID()
         jdbc.sql(
             """
             insert into aktion.aktion (id, gliederung_id, typ, titel, ort_text, ort, beginn, ende, treffpunkt,
-                personen_benoetigt, material, ansprechperson_id, sichtbarkeit, angelegt_von, spontan)
+                personen_benoetigt, material, ansprechperson_id, sichtbarkeit, angelegt_von, spontan, serie_id)
             values (:id, :g, :typ, :titel, :ortText,
                 case when cast(:lat as float8) is null then null
                     else st_setsrid(st_makepoint(:lon, :lat), 4326)::geography end,
-                :beginn, :ende, :treffpunkt, :personen, :material, :ansprech, :sicht, :von, :spontan)
+                :beginn, :ende, :treffpunkt, :personen, :material, :ansprech, :sicht, :von, :spontan, :serie)
             """
         )
             .param("id", id)
@@ -47,6 +47,7 @@ class AktionRepository(private val jdbc: JdbcClient) {
             .param("sicht", neu.sichtbarkeit.name)
             .param("von", von)
             .param("spontan", neu.spontan)
+            .param("serie", serie)
             .update()
 
         // ohne Schichten gibt es genau eine über die ganze Aktion
@@ -87,6 +88,20 @@ class AktionRepository(private val jdbc: JdbcClient) {
             .list()
         return liste.map { it.copy(schichten = schichten(it.id, person)) }
     }
+
+    /** Löscht die Termine der Serie ab dem Zeitpunkt. Anmeldungen gehen per cascade mit weg. */
+    fun serieAbsagen(serie: UUID, ab: Instant): Int = jdbc.sql(
+        "delete from aktion.aktion where serie_id = :s and beginn >= :ab"
+    )
+        .param("s", serie)
+        .param("ab", Timestamp.from(ab))
+        .update()
+
+    fun gliederungDerSerie(serie: UUID): UUID? = jdbc.sql("select gliederung_id from aktion.aktion where serie_id = :s limit 1")
+        .param("s", serie)
+        .query(UUID::class.java)
+        .optional()
+        .orElse(null)
 
     fun vonPerson(person: UUID): List<Aktion> = jdbc.sql(
         """
@@ -143,6 +158,7 @@ class AktionRepository(private val jdbc: JdbcClient) {
             ansprechpersonId = rs.getObject("ansprechperson_id", UUID::class.java),
             sichtbarkeit = Sichtbarkeit.valueOf(rs.getString("sichtbarkeit")),
             spontan = rs.getBoolean("spontan"),
+            serieId = rs.getObject("serie_id", UUID::class.java),
         )
     }
 }
