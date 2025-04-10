@@ -41,6 +41,8 @@ import de.roterfuchs.wahlkampf.aktionen.MaterialAusleihenScreen
 import de.roterfuchs.wahlkampf.aktionen.NachbereitungScreen
 import de.roterfuchs.wahlkampf.aktionen.SpontanScreen
 import de.roterfuchs.wahlkampf.aktionen.StrichlisteScreen
+import de.roterfuchs.wahlkampf.aktionen.WahlkreisScreen
+import de.roterfuchs.wahlkampf.aktionen.buchstabe
 import de.roterfuchs.wahlkampf.anliegen.AnliegenScreen
 import de.roterfuchs.wahlkampf.anliegen.Quelle
 import de.roterfuchs.wahlkampf.anliegen.WeiterleitenScreen
@@ -72,6 +74,8 @@ import de.roterfuchs.wahlkampf.plakate.PlakatKarte
 import de.roterfuchs.wahlkampf.plakate.PlakatKarteScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatSetzenScreen
 import de.roterfuchs.wahlkampf.plakate.PlakatStatusScreen
+import de.roterfuchs.wahlkampf.plakate.Punkt
+import de.roterfuchs.wahlkampf.plakate.Punktkarte
 import de.roterfuchs.wahlkampf.plakate.Waerme
 import de.roterfuchs.wahlkampf.plakate.Waermekarte
 import de.roterfuchs.wahlkampf.start.AnmeldungScreen
@@ -110,6 +114,7 @@ import org.maplibre.android.geometry.LatLng
 @Serializable object BenachrichtigungenZiel
 @Serializable object KontoZiel
 @Serializable object StandorteZiel
+@Serializable object WahlkreisZiel
 // lat/lon als Text, Double? kann Navigation 2.8 nicht
 @Serializable data class BewertenZiel(val name: String? = null, val lat: String? = null, val lon: String? = null, val typ: OrtTyp = OrtTyp.INFOSTAND)
 @Serializable data class NachbereitungZiel(val aktion: String, val titel: String)
@@ -369,6 +374,21 @@ fun WahlkampfApp(container: AppContainer) {
                     material = { nav.navigate(MaterialZiel) },
                     standorte = { nav.navigate(StandorteZiel) },
                     konto = { nav.navigate(KontoZiel) },
+                    wahlkreis = { nav.navigate(WahlkreisZiel) },
+                )
+            }
+            composable<WahlkreisZiel> {
+                WahlkreisScreen(
+                    container.aktionen,
+                    karte = { aktionen ->
+                        Punktkarte(
+                            aktionen.map { Punkt(it.id, it.ort!!.lat, it.ort!!.lon, it.typ.buchstabe) },
+                            Modifier.fillMaxSize(),
+                            antippen = { nav.navigate(AktionZiel(it)) },
+                        )
+                    },
+                    zurueck = { nav.popBackStack() },
+                    oeffnen = { nav.navigate(AktionZiel(it)) },
                 )
             }
             composable<BenachrichtigungenZiel> { BenachrichtigungenScreen(container.nachrichten, zurueck = { nav.popBackStack() }) }

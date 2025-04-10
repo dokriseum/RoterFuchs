@@ -1,6 +1,9 @@
 package de.roterfuchs.wahlkampf.data
 
+import de.roterfuchs.wahlkampf.data.lokal.AktionEintrag
+import de.roterfuchs.wahlkampf.data.lokal.WahlkampfDb
 import io.ktor.client.call.body
+import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
@@ -8,8 +11,7 @@ import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
-import de.roterfuchs.wahlkampf.data.lokal.AktionEintrag
-import de.roterfuchs.wahlkampf.data.lokal.WahlkampfDb
+import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -99,6 +101,9 @@ data class Nachbereitung(
     @Serializable(InstantSerializer::class) val am: Instant? = null,
 )
 
+@Serializable
+data class Wahlkreis(val gliederungId: String, val name: String, val aktionen: List<Aktion>)
+
 class AktionenRepository(private val api: Api, private val db: WahlkampfDb, private val abgleich: Abgleich) {
 
     init {
@@ -179,6 +184,13 @@ class AktionenRepository(private val api: Api, private val db: WahlkampfDb, priv
 
     suspend fun alsGastAnmelden(a: GastAnmeldung) {
         with(api) { client.post("api/oeffentlich/anmeldung") { setBody(a) } }
+    }
+
+    /** null, wenn man nicht kandidiert */
+    suspend fun wahlkreis(): Wahlkreis? = try {
+        with(api) { client.get("api/aktionen/wahlkreis") { mitToken() }.body() }
+    } catch (e: ClientRequestException) {
+        if (e.response.status == HttpStatusCode.Forbidden) null else throw e
     }
 
     suspend fun nachbereitung(id: String): Nachbereitung = with(api) { client.get("api/aktionen/$id/nachbereitung") { mitToken() }.body() }

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Shield
@@ -43,6 +44,7 @@ private val rollen = mapOf(
     "MITGLIED" to "Mitglied",
     "UNTERSTUETZER" to "Unterstützer",
     "GEBIETSVERWALTUNG" to "Gebiete",
+    "KANDIDIERENDE" to "Kandidierende",
 )
 
 @Composable
@@ -58,6 +60,7 @@ fun MehrInhalt(
     material: () -> Unit,
     standorte: () -> Unit,
     konto: () -> Unit,
+    wahlkreis: () -> Unit = {},
 ) {
     val f = Wahlkampf.farben
     val rolle = ich?.rollen?.firstOrNull { it.gliederungId == gliederung } ?: ich?.rollen?.firstOrNull()
@@ -92,6 +95,12 @@ fun MehrInhalt(
             Zeile("Standorte", untertitel = "bewerten und Vorschläge", symbol = Icons.Outlined.StarOutline, onClick = standorte)
             Trenner()
             Zeile("Konto und Daten", untertitel = "Export, Löschen", symbol = Icons.Outlined.Lock, onClick = konto)
+        }
+        if (ich?.rollen?.any { it.rolle == "KANDIDIERENDE" } == true) {
+            Spacer(Modifier.height(12.dp))
+            Gruppe {
+                Zeile("Heute im Wahlkreis", untertitel = "wo du dazustoßen kannst", symbol = Icons.Outlined.Map, onClick = wahlkreis)
+            }
         }
         Spacer(Modifier.height(12.dp))
         Gruppe {

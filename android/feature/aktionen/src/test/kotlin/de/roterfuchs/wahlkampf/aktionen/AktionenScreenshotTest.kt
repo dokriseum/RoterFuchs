@@ -1,5 +1,10 @@
 package de.roterfuchs.wahlkampf.aktionen
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import de.roterfuchs.wahlkampf.data.Aktion
@@ -8,10 +13,12 @@ import de.roterfuchs.wahlkampf.data.Ausgeliehen
 import de.roterfuchs.wahlkampf.data.Gegenstand
 import de.roterfuchs.wahlkampf.data.Genehmigung
 import de.roterfuchs.wahlkampf.data.Nachbereitung
+import de.roterfuchs.wahlkampf.data.Ort
 import de.roterfuchs.wahlkampf.data.Reichweite
 import de.roterfuchs.wahlkampf.data.Schicht
 import de.roterfuchs.wahlkampf.data.Sichtbarkeit
 import de.roterfuchs.wahlkampf.data.Strichliste
+import de.roterfuchs.wahlkampf.data.Wahlkreis
 import de.roterfuchs.wahlkampf.design.WahlkampfTheme
 import org.junit.Rule
 import org.junit.Test
@@ -72,6 +79,30 @@ class AktionenScreenshotTest {
                 beispiel[0].copy(titel = "Wochenmarkt Roedeliusplatz", treffpunkt = "vor der Glaubenskirche", serieId = "w"),
                 null, {}, {}, {}, {},
             )
+        }
+    }
+
+    @Test
+    fun wahlkreis() = paparazzi.snapshot {
+        val w = Wahlkreis(
+            "k", "Lichtenberg",
+            listOf(
+                beispiel[0].copy(titel = "Infostand Nöldnerplatz", ort = Ort(52.5036, 13.4855)),
+                Aktion(
+                    "4", "g", AktionsTyp.HAUSTUER, "Haustür Kaskelkiez", null, Ort(52.5021, 13.4741),
+                    t("2024-12-14T13:00:00Z"), t("2024-12-14T16:00:00Z"),
+                    schichten = listOf(Schicht("s5", t("2024-12-14T13:00:00Z"), t("2024-12-14T16:00:00Z"), 8, 6)),
+                ),
+                beispiel[1].copy(
+                    titel = "Flyer U-Bhf. Tierpark",
+                    beginn = t("2024-12-14T07:00:00Z"),
+                    ende = t("2024-12-14T09:00:00Z"),
+                    schichten = listOf(Schicht("s3", t("2024-12-14T07:00:00Z"), t("2024-12-14T09:00:00Z"), 4, 3)),
+                ),
+            ),
+        )
+        WahlkampfTheme(dunkel = true) {
+            WahlkreisInhalt(w, { Box(Modifier.fillMaxSize().background(Color(0xFF1F3A44))) }, {}, {}, jetzt = t("2024-12-14T10:30:00Z"))
         }
     }
 

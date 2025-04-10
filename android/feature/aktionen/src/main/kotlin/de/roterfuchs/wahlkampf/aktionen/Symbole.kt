@@ -17,3 +17,13 @@ val AktionsTyp.symbol: ImageVector
         AktionsTyp.VERTEILEN -> Icons.Outlined.Inventory2
         AktionsTyp.VERANSTALTUNG -> Icons.Outlined.Campaign
     }
+
+/** Für die Karte, Buchstabe im roten Punkt */
+val AktionsTyp.buchstabe: String
+    get() = when (this) {
+        AktionsTyp.INFOSTAND -> "I"
+        AktionsTyp.HAUSTUER -> "H"
+        AktionsTyp.PLAKATE -> "P"
+        AktionsTyp.VERTEILEN -> "V"
+        AktionsTyp.VERANSTALTUNG -> "T"
+    }
