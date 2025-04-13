@@ -1,3 +1,18 @@
 <resources>
     <string name="app_name">Wahlkampf</string>
+
+    <string name="tab_heute">Heute</string>
+    <string name="tab_karte">Karte</string>
+    <string name="tab_aktionen">Aktionen</string>
+    <string name="tab_kontakte">Kontakte</string>
+    <string name="tab_mehr">Mehr</string>
+
+    <string name="anmeldung_titel">Wahlkampf-App</string>
+    <string name="anmeldung_text">Aktionen, Plakate, Haustür und Infostände an einem Ort.</string>
+    <string name="anmeldung_mitgliedernetz">Mit Mitgliedernetz anmelden</string>
+    <string name="anmeldung_passkey">Mit Passkey anmelden</string>
+    <string name="anmeldung_ohne_konto">Ohne Konto mitmachen</string>
+    <string name="anmeldung_tracking">Kein Tracking. Standort nur, solange die App offen ist.</string>
+    <string name="anmeldung_fehler">Anmeldung hat nicht geklappt. %1$s</string>
+    <string name="anmeldung_kein_server">Server nicht erreichbar</string>
 </resources>

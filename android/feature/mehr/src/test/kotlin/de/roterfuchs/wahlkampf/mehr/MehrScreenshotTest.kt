@@ -40,10 +40,19 @@ class MehrScreenshotTest {
         }
     }
 
+    private val ich = Ich("1", "Helga Meier", listOf(RollenZuordnung("g", "Abt. Friedrichsfelde/Rummelsburg", "OV", "MITGLIED")))
+
     @Test
     fun mehr() = paparazzi.snapshot {
-        val ich = Ich("1", "Helga Meier", listOf(RollenZuordnung("g", "Abt. Friedrichsfelde/Rummelsburg", "OV", "MITGLIED")))
         WahlkampfTheme(dunkel = true) { MehrInhalt(ich, "g", 3, Darstellung.SYSTEM, {}, {}, {}, {}, {}, {}, {}) }
+    }
+
+    @Test
+    fun englisch() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "en"))
+        paparazzi.snapshot {
+            WahlkampfTheme(dunkel = false) { MehrInhalt(ich, "g", 1, Darstellung.HELL, {}, {}, {}, {}, {}, {}, {}) }
+        }
     }
 
     @Test

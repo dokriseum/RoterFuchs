@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -81,6 +82,7 @@ import de.roterfuchs.wahlkampf.plakate.Waermekarte
 import de.roterfuchs.wahlkampf.start.AnmeldungScreen
 import de.roterfuchs.wahlkampf.start.GliederungScreen
 import de.roterfuchs.wahlkampf.start.OhneKontoScreen
+import de.roterfuchs.wahlkampf.start.spracheWaehlen
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.maplibre.android.geometry.LatLng
@@ -120,11 +122,11 @@ import org.maplibre.android.geometry.LatLng
 @Serializable data class NachbereitungZiel(val aktion: String, val titel: String)
 
 private val tabs = listOf(
-    Tab("Heute", Icons.Outlined.Home) to HeuteZiel,
-    Tab("Karte", Icons.Outlined.Map) to KarteZiel,
-    Tab("Aktionen", Icons.Outlined.CalendarMonth) to AktionenZiel,
-    Tab("Kontakte", Icons.Outlined.Groups) to KontakteZiel,
-    Tab("Mehr", Icons.Outlined.MoreHoriz) to MehrZiel,
+    Triple(R.string.tab_heute, Icons.Outlined.Home, HeuteZiel),
+    Triple(R.string.tab_karte, Icons.Outlined.Map, KarteZiel),
+    Triple(R.string.tab_aktionen, Icons.Outlined.CalendarMonth, AktionenZiel),
+    Triple(R.string.tab_kontakte, Icons.Outlined.Groups, KontakteZiel),
+    Triple(R.string.tab_mehr, Icons.Outlined.MoreHoriz, MehrZiel),
 )
 
 @Composable
@@ -145,7 +147,7 @@ fun WahlkampfApp(container: AppContainer) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val eintrag by nav.currentBackStackEntryAsState()
-    val aktiv = tabs.indexOfFirst { (_, ziel) -> eintrag?.destination?.hasRoute(ziel::class) == true }
+    val aktiv = tabs.indexOfFirst { (_, _, ziel) -> eintrag?.destination?.hasRoute(ziel::class) == true }
     val start: Any = if (container.sitzung.gliederungId == null) GliederungZiel else HeuteZiel
     val gliederung = container.sitzung.gliederungId.orEmpty()
     val ich by produceState<Ich?>(null, angemeldet) { value = runCatching { container.konto.ich() }.getOrNull() }
@@ -158,8 +160,8 @@ fun WahlkampfApp(container: AppContainer) {
         containerColor = Wahlkampf.farben.hintergrund,
         bottomBar = {
             if (aktiv >= 0) {
-                TabLeiste(tabs.map { it.first }, aktiv, onWahl = { i ->
-                    nav.navigate(tabs[i].second) {
+                TabLeiste(tabs.map { Tab(stringResource(it.first), it.second) }, aktiv, onWahl = { i ->
+                    nav.navigate(tabs[i].third) {
                         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
                         launchSingleTop = true
                         restoreState = true
@@ -375,6 +377,7 @@ fun WahlkampfApp(container: AppContainer) {
                     standorte = { nav.navigate(StandorteZiel) },
                     konto = { nav.navigate(KontoZiel) },
                     wahlkreis = { nav.navigate(WahlkreisZiel) },
+                    spracheWaehlen = { spracheWaehlen(context) },
                 )
             }
             composable<WahlkreisZiel> {

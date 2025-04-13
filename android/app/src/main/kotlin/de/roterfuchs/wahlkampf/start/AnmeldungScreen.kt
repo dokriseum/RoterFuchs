@@ -1,9 +1,14 @@
 package de.roterfuchs.wahlkampf.start
 
 import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,7 +39,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import de.roterfuchs.wahlkampf.R
 import de.roterfuchs.wahlkampf.data.Anmeldung
 import de.roterfuchs.wahlkampf.design.HauptKnopf
 import de.roterfuchs.wahlkampf.design.RahmenKnopf
@@ -46,6 +54,7 @@ import kotlinx.coroutines.launch
 fun AnmeldungScreen(anmeldung: Anmeldung, ohneKonto: () -> Unit) {
     val f = Wahlkampf.farben
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var fehler by remember { mutableStateOf<String?>(null) }
 
     val starter = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -53,7 +62,7 @@ fun AnmeldungScreen(anmeldung: Anmeldung, ohneKonto: () -> Unit) {
         if (r.resultCode == Activity.RESULT_OK && daten != null) {
             scope.launch {
                 runCatching { anmeldung.abschliessen(daten) }
-                    .onFailure { fehler = "Anmeldung hat nicht geklappt. ${it.message ?: ""}" }
+                    .onFailure { fehler = context.getString(R.string.anmeldung_fehler, it.message ?: "") }
             }
         }
     }
@@ -62,7 +71,7 @@ fun AnmeldungScreen(anmeldung: Anmeldung, ohneKonto: () -> Unit) {
         fehler = null
         runCatching { anmeldung.intent(passkey) }
             .onSuccess { starter.launch(it) }
-            .onFailure { fehler = "Server nicht erreichbar" }
+            .onFailure { fehler = context.getString(R.string.anmeldung_kein_server) }
     }
 
     Column(
@@ -81,10 +90,10 @@ fun AnmeldungScreen(anmeldung: Anmeldung, ohneKonto: () -> Unit) {
             Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
         }
         Spacer(Modifier.height(24.dp))
-        Text("Wahlkampf-App", style = MaterialTheme.typography.displaySmall, color = f.text)
+        Text(stringResource(R.string.anmeldung_titel), style = MaterialTheme.typography.displaySmall, color = f.text)
         Spacer(Modifier.height(12.dp))
         Text(
-            "Aktionen, Plakate, Haustür und Infostände an einem Ort.",
+            stringResource(R.string.anmeldung_text),
             style = MaterialTheme.typography.bodyLarge,
             color = f.text2,
         )
@@ -93,27 +102,37 @@ fun AnmeldungScreen(anmeldung: Anmeldung, ohneKonto: () -> Unit) {
             Text(it, color = f.rot, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(12.dp))
         }
-        HauptKnopf("Mit Mitgliedernetz anmelden", { starten(false) })
+        HauptKnopf(stringResource(R.string.anmeldung_mitgliedernetz), { starten(false) })
         Spacer(Modifier.height(16.dp))
-        RahmenKnopf("Mit Passkey anmelden", { starten(true) })
+        RahmenKnopf(stringResource(R.string.anmeldung_passkey), { starten(true) })
         Spacer(Modifier.height(16.dp))
-        TextKnopf("Ohne Konto mitmachen", ohneKonto)
+        TextKnopf(stringResource(R.string.anmeldung_ohne_konto), ohneKonto)
         Spacer(Modifier.height(24.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Shield, contentDescription = null, tint = f.text2, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(8.dp))
             Text(
-                "Kein Tracking. Standort nur, solange die App offen ist.",
+                stringResource(R.string.anmeldung_tracking),
                 style = MaterialTheme.typography.bodySmall,
                 color = f.text2,
             )
         }
         Spacer(Modifier.height(16.dp))
-        Row(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.Center) {
+        Row(
+            Modifier.align(Alignment.CenterHorizontally).clickable { spracheWaehlen(context) }.padding(8.dp),
+            horizontalArrangement = Arrangement.Center,
+        ) {
             Icon(Icons.Outlined.Language, contentDescription = null, tint = f.text2, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text("Deutsch · English", style = MaterialTheme.typography.bodySmall, color = f.text2)
         }
         Spacer(Modifier.height(16.dp))
     }
+}
+
+/** Android 13 hat die Sprache pro App in den Systemeinstellungen, minSdk ist 33 */
+fun spracheWaehlen(context: Context) {
+    context.startActivity(
+        Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+    )
 }

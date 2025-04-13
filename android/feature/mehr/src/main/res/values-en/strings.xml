@@ -1,0 +1,23 @@
+<resources>
+    <string name="mehr_titel">More</string>
+    <string name="mehr_wechseln">switch</string>
+    <string name="mehr_benachrichtigungen">Notifications</string>
+    <string name="mehr_benachrichtigungen_unter">Spontaneous events, quiet hours</string>
+    <string name="mehr_abgleich">Offline and sync</string>
+    <string name="mehr_abgleich_fertig">everything synced</string>
+    <plurals name="mehr_abgleich_wartet">
+        <item quantity="one">1 entry waiting</item>
+        <item quantity="other">%d entries waiting</item>
+    </plurals>
+    <string name="mehr_material">Material</string>
+    <string name="mehr_material_unter">Posters, quotas, export</string>
+    <string name="mehr_standorte">Locations</string>
+    <string name="mehr_standorte_unter">rate and get suggestions</string>
+    <string name="mehr_konto">Account and data</string>
+    <string name="mehr_konto_unter">Export, delete</string>
+    <string name="mehr_wahlkreis">Today in my constituency</string>
+    <string name="mehr_wahlkreis_unter">where you can drop by</string>
+    <string name="mehr_darstellung">Appearance</string>
+    <string name="mehr_sprache">Language</string>
+    <string name="mehr_fuss">Report a vulnerability · Source code · Privacy · Licences (OpenStreetMap)</string>
+</resources>

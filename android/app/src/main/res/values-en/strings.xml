@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Campaign</string>
+
+    <string name="tab_heute">Today</string>
+    <string name="tab_karte">Map</string>
+    <string name="tab_aktionen">Events</string>
+    <string name="tab_kontakte">Contacts</string>
+    <string name="tab_mehr">More</string>
+
+    <string name="anmeldung_titel">Campaign App</string>
+    <string name="anmeldung_text">Events, posters, canvassing and info stands in one place.</string>
+    <string name="anmeldung_mitgliedernetz">Sign in with Mitgliedernetz</string>
+    <string name="anmeldung_passkey">Sign in with passkey</string>
+    <string name="anmeldung_ohne_konto">Join without an account</string>
+    <string name="anmeldung_tracking">No tracking. Location only while the app is open.</string>
+    <string name="anmeldung_fehler">Sign-in failed. %1$s</string>
+    <string name="anmeldung_kein_server">Server not reachable</string>
+</resources>

@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Notifications
@@ -28,6 +29,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.roterfuchs.wahlkampf.data.Darstellung
 import de.roterfuchs.wahlkampf.data.Ich
@@ -61,56 +65,79 @@ fun MehrInhalt(
     standorte: () -> Unit,
     konto: () -> Unit,
     wahlkreis: () -> Unit = {},
+    spracheWaehlen: () -> Unit = {},
 ) {
     val f = Wahlkampf.farben
     val rolle = ich?.rollen?.firstOrNull { it.gliederungId == gliederung } ?: ich?.rollen?.firstOrNull()
     Column(Modifier.fillMaxSize().background(f.hintergrund).statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-        GrosserTitel("Mehr")
+        GrosserTitel(stringResource(R.string.mehr_titel))
         Gruppe {
             Zeile(
                 ich?.name ?: "…",
-                untertitel = listOfNotNull(rolle?.gliederung, rolle?.let { rollen[it.rolle] ?: it.rolle }, "wechseln").joinToString(" · "),
+                untertitel = listOfNotNull(
+                    rolle?.gliederung,
+                    rolle?.let { rollen[it.rolle] ?: it.rolle },
+                    stringResource(R.string.mehr_wechseln),
+                ).joinToString(" · "),
                 symbol = Icons.Outlined.Person,
                 onClick = profil,
             )
         }
         Spacer(Modifier.height(12.dp))
         Gruppe {
-            Zeile("Benachrichtigungen", untertitel = "Spontanaktionen, Ruhezeit", symbol = Icons.Outlined.Notifications, onClick = benachrichtigungen)
+            Zeile(
+                stringResource(R.string.mehr_benachrichtigungen),
+                untertitel = stringResource(R.string.mehr_benachrichtigungen_unter),
+                symbol = Icons.Outlined.Notifications,
+                onClick = benachrichtigungen,
+            )
             Trenner()
             Zeile(
-                "Ohne Netz und Abgleich",
-                untertitel = when (wartend) {
-                    0 -> "alles abgeglichen"
-                    1 -> "1 Eintrag wartet"
-                    else -> "$wartend Einträge warten"
+                stringResource(R.string.mehr_abgleich),
+                untertitel = if (wartend == 0) {
+                    stringResource(R.string.mehr_abgleich_fertig)
+                } else {
+                    pluralStringResource(R.plurals.mehr_abgleich_wartet, wartend, wartend)
                 },
                 symbol = Icons.Outlined.WifiOff,
                 symbolRot = wartend > 0,
                 onClick = abgleich,
             )
             Trenner()
-            Zeile("Material", untertitel = "Plakate, Kontingente, Export", symbol = Icons.Outlined.Inventory2, onClick = material)
+            Zeile(stringResource(R.string.mehr_material), untertitel = stringResource(R.string.mehr_material_unter), symbol = Icons.Outlined.Inventory2, onClick = material)
             Trenner()
-            Zeile("Standorte", untertitel = "bewerten und Vorschläge", symbol = Icons.Outlined.StarOutline, onClick = standorte)
+            Zeile(stringResource(R.string.mehr_standorte), untertitel = stringResource(R.string.mehr_standorte_unter), symbol = Icons.Outlined.StarOutline, onClick = standorte)
             Trenner()
-            Zeile("Konto und Daten", untertitel = "Export, Löschen", symbol = Icons.Outlined.Lock, onClick = konto)
+            Zeile(stringResource(R.string.mehr_konto), untertitel = stringResource(R.string.mehr_konto_unter), symbol = Icons.Outlined.Lock, onClick = konto)
         }
         if (ich?.rollen?.any { it.rolle == "KANDIDIERENDE" } == true) {
             Spacer(Modifier.height(12.dp))
             Gruppe {
-                Zeile("Heute im Wahlkreis", untertitel = "wo du dazustoßen kannst", symbol = Icons.Outlined.Map, onClick = wahlkreis)
+                Zeile(
+                    stringResource(R.string.mehr_wahlkreis),
+                    untertitel = stringResource(R.string.mehr_wahlkreis_unter),
+                    symbol = Icons.Outlined.Map,
+                    onClick = wahlkreis,
+                )
             }
         }
         Spacer(Modifier.height(12.dp))
         Gruppe {
-            Zeile("Darstellung", symbol = Icons.Outlined.Contrast, pfeil = false)
+            Zeile(stringResource(R.string.mehr_darstellung), symbol = Icons.Outlined.Contrast, pfeil = false)
             ChipAuswahl(
                 Darstellung.entries,
                 setOf(darstellung),
                 { it.text },
                 darstellungAendern,
                 Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+            )
+            Trenner()
+            val sprache = LocalConfiguration.current.locales[0].let { it.getDisplayLanguage(it) }
+            Zeile(
+                stringResource(R.string.mehr_sprache),
+                untertitel = sprache.replaceFirstChar { it.uppercase() },
+                symbol = Icons.Outlined.Language,
+                onClick = spracheWaehlen,
             )
         }
         Spacer(Modifier.height(14.dp))
@@ -119,7 +146,7 @@ fun MehrInhalt(
             Spacer(Modifier.width(8.dp))
             // TODO Links fehlen noch
             Text(
-                "Sicherheitslücke melden · Quellcode · Datenschutz · Lizenzen (OpenStreetMap)",
+                stringResource(R.string.mehr_fuss),
                 style = MaterialTheme.typography.bodySmall,
                 color = f.text2,
             )
