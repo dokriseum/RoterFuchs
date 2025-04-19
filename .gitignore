@@ -9,3 +9,6 @@ captures/
 *.apk
 *.aab
 .env
+
+*.jks
+*.keystore

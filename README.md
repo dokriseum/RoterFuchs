@@ -81,6 +81,22 @@ cd android
 ./gradlew recordPaparazziDebug
 ```
 
+## Release
+
+Ein Tag mit `v` vorne startet `.github/workflows/release.yml`:
+
+```sh
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+Der Workflow lässt die Tests laufen und hängt APK und Backend-Jar an ein
+GitHub-Release. Tags mit `v0.` werden als Vorabversion markiert.
+
+Ohne Keystore gibt es nur eine Debug-APK. Für eine signierte Release-APK unter
+Settings → Secrets → Actions anlegen: `KEYSTORE_BASE64` (`base64 -w0 release.jks`),
+`KEYSTORE_PASSWORT`, `KEY_ALIAS` und `KEY_PASSWORT`.
+
 ## Was noch fehlt
 
 - iOS gibt es nicht.
