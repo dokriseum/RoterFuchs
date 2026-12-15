@@ -1,6 +1,7 @@
 package de.roterfuchs.wahlkampf.aktionen
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,7 +59,7 @@ fun AngemeldetScreen(
         Kopfzeile("Angemeldet", zurueck)
         Column(Modifier.weight(1f).padding(horizontal = 20.dp)) {
             Spacer(Modifier.height(16.dp))
-            Box(Modifier.size(64.dp).clip(CircleShape).background(f.gruenHell), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(64.dp).border(1.dp, f.gruen.copy(alpha = 0.5f), CircleShape), contentAlignment = Alignment.Center) {
                 Icon(Icons.Outlined.Check, contentDescription = null, tint = f.gruen, modifier = Modifier.size(36.dp))
             }
             Spacer(Modifier.height(20.dp))

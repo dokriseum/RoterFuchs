@@ -148,7 +148,7 @@ fun AbhaengenInhalt(
                 r.route.firstOrNull()?.let { p ->
                     Zeile(
                         "Nächstes: Plakat #${p.nummer}",
-                        untertitel = "${p.traeger.text} · ${r.ersterAbstandMeter ?: 0} m",
+                        untertitel = "${p.traeger.text} · ${r.ersterAbstandMeter?.let { km(it) } ?: "Abstand unbekannt"} entfernt",
                         symbol = Icons.Outlined.Description,
                         symbolRot = true,
                         onClick = { oeffnen(p.id) },

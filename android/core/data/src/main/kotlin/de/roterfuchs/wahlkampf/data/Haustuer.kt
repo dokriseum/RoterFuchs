@@ -21,13 +21,14 @@ data class Kampagne(val id: String, val titel: String, val beschreibung: String?
 data class RouteKurz(val id: String, val name: String, val haushalte: Int, val erledigt: Int, val team: List<String>)
 
 @Serializable
+/** was an einer geöffneten Tür passiert ist */
 enum class Ergebnis(val text: String) {
-    NICHT_GEOEFFNET("Nicht geöffnet"),
     GESPRAECH("Gespräch"),
     MATERIAL("Material abgegeben"),
     KEIN_INTERESSE("Kein Interesse"),
 }
 
+/** Eine Hausnummer mit ihren Haushalten. Heißt aus alten Zeiten noch Tuer, wie die Tabelle. */
 @Serializable
 data class Tuer(
     val id: String,
@@ -37,17 +38,30 @@ data class Tuer(
     val lat: Double,
     val lon: Double,
     val reihenfolge: Int,
-    val ergebnis: Ergebnis? = null,
+    /** null heißt: noch nicht besucht */
+    val geoeffnet: Int? = null,
+    val gespraeche: Int = 0,
+    val material: Int = 0,
+    val keinInteresse: Int = 0,
     @Serializable(InstantSerializer::class) val am: Instant? = null,
 ) {
     val adresse get() = "$strasse $hausnr"
+    val besucht get() = geoeffnet != null
+
+    /** kurz für die Liste, z. B. „2 von 6 offen · 1 Gespräch“ */
+    val stand: String
+        get() {
+            val offen = geoeffnet ?: return "$klingeln Haushalte"
+            if (offen == 0) return "niemand da"
+            return "$offen von $klingeln offen" + if (gespraeche > 0) " · $gespraeche Gespräch" + (if (gespraeche > 1) "e" else "") else ""
+        }
 }
 
 @Serializable
 data class Route(val id: String, val name: String, val kampagneId: String, val tueren: List<Tuer>) {
     val haushalte get() = tueren.sumOf { it.klingeln }
-    val erledigt get() = tueren.filter { it.ergebnis != null }.sumOf { it.klingeln }
-    val naechste get() = tueren.firstOrNull { it.ergebnis == null }
+    val erledigt get() = tueren.filter { it.besucht }.sumOf { it.klingeln }
+    val naechste get() = tueren.firstOrNull { !it.besucht }
 }
 
 @Serializable
@@ -63,7 +77,15 @@ data class Leitfaden(
 )
 
 @Serializable
-data class Besuch(val ergebnis: Ergebnis, val antworten: Map<String, String> = emptyMap())
+data class AnDerTuer(val ergebnis: Ergebnis, val antworten: Map<String, String> = emptyMap())
+
+/**
+ * Besuch an einem Haus.
+ * @param klingeln Haushalte laut Klingelschild, vor Ort gezählt
+ * @param tueren je geöffnete Tür ein Eintrag, also genau [geoeffnet] Stück
+ */
+@Serializable
+data class Besuch(val klingeln: Int, val geoeffnet: Int, val tueren: List<AnDerTuer> = emptyList())
 
 class HaustuerRepository(private val api: Api, private val abgleich: Abgleich) {
 
@@ -101,7 +123,7 @@ class HaustuerRepository(private val api: Api, private val abgleich: Abgleich) {
             abgleich.merken("BESUCH", tuer, json.encodeToString(b))
         }
         routen[route]?.let { r ->
-            routen[route] = r.copy(tueren = r.tueren.map { if (it.id == tuer) it.copy(ergebnis = b.ergebnis, am = Instant.now()) else it })
+            routen[route] = r.copy(tueren = r.tueren.map { if (it.id == tuer) it.nach(b) else it })
         }
     }
 
@@ -119,3 +141,13 @@ class HaustuerRepository(private val api: Api, private val abgleich: Abgleich) {
 
     fun leitfadenOffline(kampagne: String) = kampagne in leitfaeden
 }
+
+/** so sieht das Haus nach dem Besuch aus, auch ohne Antwort vom Server */
+fun Tuer.nach(b: Besuch) = copy(
+    klingeln = b.klingeln,
+    geoeffnet = b.geoeffnet,
+    gespraeche = b.tueren.count { it.ergebnis == Ergebnis.GESPRAECH },
+    material = b.tueren.count { it.ergebnis == Ergebnis.MATERIAL },
+    keinInteresse = b.tueren.count { it.ergebnis == Ergebnis.KEIN_INTERESSE },
+    am = Instant.now(),
+)

@@ -1,8 +1,5 @@
 package de.roterfuchs.wahlkampf.plakate
 
-import android.Manifest
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -39,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,9 +54,8 @@ import de.roterfuchs.wahlkampf.data.Format
 import de.roterfuchs.wahlkampf.data.Motiv
 import de.roterfuchs.wahlkampf.data.NeuesPlakat
 import de.roterfuchs.wahlkampf.data.PlakatRepository
-import de.roterfuchs.wahlkampf.data.adresse
-import de.roterfuchs.wahlkampf.data.standort
 import de.roterfuchs.wahlkampf.data.Traeger
+import de.roterfuchs.wahlkampf.data.adresse
 import de.roterfuchs.wahlkampf.design.Abschnitt
 import de.roterfuchs.wahlkampf.design.ChipAuswahl
 import de.roterfuchs.wahlkampf.design.HauptKnopf
@@ -67,7 +65,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 
@@ -76,6 +74,8 @@ data class SetzenZustand(
     val lat: Double? = null,
     val lon: Double? = null,
     val genauigkeit: Float? = null,
+    /** zählt hoch bei jedem GPS-Treffer, damit die Karte auch bei gleichem Ort neu zentriert */
+    val ortung: Int = 0,
     val adresse: String? = null,
     val motive: List<Motiv> = emptyList(),
     val motiv: Motiv? = null,
@@ -95,7 +95,8 @@ class SetzenViewModel(private val repo: PlakatRepository, private val gliederung
         }
     }
 
-    fun gps(lat: Double, lon: Double, genau: Float?) = _zustand.update { it.copy(lat = lat, lon = lon, genauigkeit = genau) }
+    fun gps(lat: Double, lon: Double, genau: Float?) =
+        _zustand.update { it.copy(lat = lat, lon = lon, genauigkeit = genau, ortung = it.ortung + 1) }
     fun adresse(a: String?) = _zustand.update { it.copy(adresse = a) }
     fun weiter(lat: Double, lon: Double) = _zustand.update { it.copy(lat = lat, lon = lon, schritt = 2) }
     fun zurueck() = _zustand.update { it.copy(schritt = 1) }
@@ -119,26 +120,32 @@ fun PlakatSetzenScreen(repo: PlakatRepository, gliederung: String, abbrechen: ()
     val vm: SetzenViewModel = viewModel { SetzenViewModel(repo, gliederung) }
     val z by vm.zustand.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var darf by remember { mutableStateOf(false) }
-    val frage = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> darf = r.values.any { it } }
-
-    LaunchedEffect(Unit) { frage.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
-    LaunchedEffect(darf) {
-        if (!darf) return@LaunchedEffect
-        standort(context)?.let { vm.gps(it.latitude, it.longitude, if (it.hasAccuracy()) it.accuracy else null) }
-    }
+    val scope = rememberCoroutineScope()
+    val ortung = rememberOrtung { vm.gps(it.latitude, it.longitude, if (it.hasAccuracy()) it.accuracy else null) }
+    // beim Öffnen einmal orten, danach über den Knopf so oft man will
+    LaunchedEffect(Unit) { ortung.starten() }
 
     if (z.schritt == 1) {
         var karte by remember { mutableStateOf<MapLibreMap?>(null) }
-        LaunchedEffect(z.lat, karte) {
+        LaunchedEffect(z.ortung, karte) {
+            val m = karte ?: return@LaunchedEffect
             val lat = z.lat ?: return@LaunchedEffect
-            karte?.cameraPosition = CameraPosition.Builder()
-                .target(LatLng(lat, z.lon!!)).zoom(17.0).build()
-            vm.adresse(adresse(context, lat, z.lon!!))
+            standortPunkt(m, context)
+            m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, z.lon!!), 18.0))
         }
         PositionInhalt(
             z,
-            karte = { PlakatKarte(emptyList(), Modifier.fillMaxSize(), onKarte = { karte = it }) },
+            karte = {
+                PlakatKarte(emptyList(), Modifier.fillMaxSize(), onKarte = { m ->
+                    karte = m
+                    // die Adresse folgt der Nadel, nicht nur dem GPS
+                    m.addOnCameraIdleListener {
+                        val ziel = m.cameraPosition.target ?: return@addOnCameraIdleListener
+                        scope.launch { vm.adresse(adresse(context, ziel.latitude, ziel.longitude)) }
+                    }
+                })
+            },
+            standort = { StandortKnopf(ortung) },
             zurueck = abbrechen,
             passt = {
                 val ziel = karte?.cameraPosition?.target
@@ -151,7 +158,13 @@ fun PlakatSetzenScreen(repo: PlakatRepository, gliederung: String, abbrechen: ()
 }
 
 @Composable
-fun PositionInhalt(z: SetzenZustand, karte: @Composable () -> Unit, zurueck: () -> Unit, passt: () -> Unit) {
+fun PositionInhalt(
+    z: SetzenZustand,
+    karte: @Composable () -> Unit,
+    zurueck: () -> Unit,
+    passt: () -> Unit,
+    standort: @Composable () -> Unit = {},
+) {
     val f = Wahlkampf.farben
     Column(Modifier.fillMaxSize().background(f.hintergrund).statusBarsPadding()) {
         Kopfzeile("Plakat setzen", zurueck)
@@ -161,22 +174,39 @@ fun PositionInhalt(z: SetzenZustand, karte: @Composable () -> Unit, zurueck: () 
             Column(Modifier.align(Alignment.Center).offset(y = (-20).dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Filled.LocationOn, null, tint = f.rot, modifier = Modifier.size(48.dp))
                 Text(
-                    "Zum Verschieben ziehen",
+                    "Karte verschieben",
                     style = MaterialTheme.typography.labelMedium,
                     color = Color.Black,
                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White).padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }
             z.genauigkeit?.let { g ->
+                // über 20 m liegt man schnell auf der falschen Straßenseite
+                val genau = g <= GENAU_METER
                 Row(
-                    Modifier.padding(12.dp).clip(RoundedCornerShape(8.dp)).background(f.flaeche).padding(horizontal = 10.dp, vertical = 6.dp),
+                    Modifier
+                        .padding(12.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(f.flaeche)
+                        .border(1.dp, if (genau) f.linie else f.gelb.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Outlined.CheckCircle, null, tint = f.gruen, modifier = Modifier.size(16.dp))
+                    Icon(
+                        if (genau) Icons.Outlined.CheckCircle else Icons.Outlined.WarningAmber,
+                        null,
+                        tint = if (genau) f.gruen else f.gelb,
+                        modifier = Modifier.size(16.dp),
+                    )
                     Spacer(Modifier.width(6.dp))
-                    Text("GPS genau: ± ${g.toInt()} m", style = MaterialTheme.typography.labelMedium, color = f.text)
+                    Text(
+                        if (genau) "GPS ± ${g.toInt()} m" else "GPS ungenau (± ${g.toInt()} m), Nadel prüfen",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = f.text,
+                    )
                 }
             }
+            Box(Modifier.align(Alignment.BottomEnd).padding(12.dp)) { standort() }
         }
         Column(Modifier.background(f.flaeche).navigationBarsPadding().padding(20.dp)) {
             Text(z.adresse ?: "Position wird gesucht …", style = MaterialTheme.typography.titleMedium, color = f.text)
@@ -186,6 +216,8 @@ fun PositionInhalt(z: SetzenZustand, karte: @Composable () -> Unit, zurueck: () 
         }
     }
 }
+
+private const val GENAU_METER = 20f
 
 @Composable
 fun AngabenInhalt(

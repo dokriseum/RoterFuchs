@@ -10,6 +10,7 @@ import de.roterfuchs.wahlkampf.data.BenachrichtigungEinstellung
 import de.roterfuchs.wahlkampf.data.Besuch
 import de.roterfuchs.wahlkampf.data.Bewertung
 import de.roterfuchs.wahlkampf.data.Einladung
+import de.roterfuchs.wahlkampf.data.Format
 import de.roterfuchs.wahlkampf.data.Grund
 import de.roterfuchs.wahlkampf.data.GuterOrt
 import de.roterfuchs.wahlkampf.data.Ich
@@ -37,6 +38,7 @@ import de.roterfuchs.wahlkampf.data.Wahlkreis
 import de.roterfuchs.wahlkampf.data.Warnung
 import de.roterfuchs.wahlkampf.data.Zustaendig
 import de.roterfuchs.wahlkampf.data.json
+import de.roterfuchs.wahlkampf.data.nach
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -342,8 +344,8 @@ class DemoServer(private val daten: DemoDaten = DemoDaten()) {
                 haengen = haengen,
                 uebrig = 120 - daten.plakate.size,
                 kontingente = listOf(
-                    Kontingent("Friedrichsfelde/Rummelsburg", "A1", daten.plakate.size, 80),
-                    Kontingent("Friedrichsfelde/Rummelsburg", "Großfläche", 2, 3),
+                    Kontingent("Friedrichsfelde/Rummelsburg", "A1", daten.plakate.count { it.format == Format.A1 && it.status != PlakatStatus.ABGEHAENGT }, 110),
+                    Kontingent("Friedrichsfelde/Rummelsburg", "A0", daten.plakate.count { it.format == Format.A0 && it.status != PlakatStatus.ABGEHAENGT }, 15),
                 ),
                 motivtausch = daten.motivtausch(),
             ),
@@ -386,12 +388,16 @@ class DemoServer(private val daten: DemoDaten = DemoDaten()) {
         p.size == 2 && p[0] == "routen" -> ok(daten.routen.first { it.id == p[1] })
         p.size == 3 && p[0] == "tueren" && p[2] == "besuch" -> {
             val b = lesen<Besuch>(a)
-            val r = daten.routen.first { r -> r.tueren.any { it.id == p[1] } }
-            daten.routen[daten.routen.indexOf(r)] = r.copy(
-                tueren = r.tueren.map { if (it.id == p[1]) it.copy(ergebnis = b.ergebnis, am = Instant.now()) else it },
-            )
-            daten.antworten[p[1]] = b.antworten
-            leer(201)
+            if (b.geoeffnet !in 0..b.klingeln || b.tueren.size != b.geoeffnet) {
+                fehler(400, "Zahlen passen nicht zusammen")
+            } else {
+                val r = daten.routen.first { r -> r.tueren.any { it.id == p[1] } }
+                daten.routen[daten.routen.indexOf(r)] = r.copy(
+                    tueren = r.tueren.map { if (it.id == p[1]) it.nach(b) else it },
+                )
+                daten.antworten[p[1]] = b.tueren.flatMap { it.antworten.entries }.associate { it.key to it.value }
+                leer(201)
+            }
         }
         else -> null
     }

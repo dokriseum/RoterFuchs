@@ -15,7 +15,8 @@ data class RouteKurz(
     val team: List<String>,
 )
 
-enum class Ergebnis { NICHT_GEOEFFNET, GESPRAECH, MATERIAL, KEIN_INTERESSE }
+/** was an einer geöffneten Tür passiert ist */
+enum class Ergebnis { GESPRAECH, MATERIAL, KEIN_INTERESSE }
 
 data class Tuer(
     val id: UUID,
@@ -25,13 +26,31 @@ data class Tuer(
     val lat: Double,
     val lon: Double,
     val reihenfolge: Int,
-    val ergebnis: Ergebnis?,
+    /** null heißt: noch nicht besucht */
+    val geoeffnet: Int?,
+    val gespraeche: Int,
+    val material: Int,
+    val keinInteresse: Int,
     val am: Instant?,
 )
 
 data class Route(val id: UUID, val name: String, val kampagneId: UUID, val tueren: List<Tuer>)
 
-data class Besuch(val ergebnis: Ergebnis, val antworten: Map<String, String> = emptyMap())
+data class AnDerTuer(val ergebnis: Ergebnis, val antworten: Map<String, String> = emptyMap())
+
+/**
+ * Besuch an einem Haus (eine Zeile in haustuer.tuer ist eine Hausnummer).
+ * @param klingeln so viele Haushalte hat das Haus laut Klingelschild, ersetzt den alten Wert
+ * @param tueren je geöffnete Tür ein Eintrag, also genau [geoeffnet] Stück
+ */
+data class Besuch(val klingeln: Int, val geoeffnet: Int, val tueren: List<AnDerTuer> = emptyList()) {
+    fun stimmt() = klingeln in 1..MAX_KLINGELN && geoeffnet in 0..klingeln && tueren.size == geoeffnet
+
+    companion object {
+        // größer ist in Lichtenberg auch kein Plattenbau-Eingang
+        const val MAX_KLINGELN = 200
+    }
+}
 
 data class Einwand(val satz: String, val antwort: String)
 

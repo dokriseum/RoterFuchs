@@ -44,7 +44,11 @@ class KarteScreenshotTest {
             CompositionLocalProvider(LocalInspectionMode provides true) {
                 Box(Modifier.fillMaxSize()) {
                     PlakatKarte(plakate, Modifier.fillMaxSize())
-                    KartenUeberlagerung(KartenZustand(plakate, kontingent = Kontingent("Lichtenberg", "PLAKAT", 186, 200)), {}, {}, {}, {}, {}, {})
+                    KartenUeberlagerung(
+                        KartenZustand(plakate, kontingent = Kontingent("Lichtenberg", "PLAKAT", 186, 200)),
+                        {}, {}, {}, {}, {}, {},
+                        standort = { StandortKnopf(Ortung(sucht = false) {}) },
+                    )
                 }
             }
         }
@@ -60,10 +64,11 @@ class KarteScreenshotTest {
     fun position() = paparazzi.snapshot {
         WahlkampfTheme(dunkel = true) {
             PositionInhalt(
-                SetzenZustand(lat = 52.5, lon = 13.5, genauigkeit = 4f, adresse = "Alt-Friedrichsfelde 60"),
+                SetzenZustand(lat = 52.5, lon = 13.5, genauigkeit = 86f, adresse = "Alt-Friedrichsfelde 60"),
                 karte = { Box(Modifier.fillMaxSize()) },
                 zurueck = {},
                 passt = {},
+                standort = { StandortKnopf(Ortung(sucht = true) {}) },
             )
         }
     }

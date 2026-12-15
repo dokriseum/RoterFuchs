@@ -2,6 +2,7 @@ package de.roterfuchs.wahlkampf.haustuer
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -73,7 +74,7 @@ fun LeitfadenInhalt(l: Leitfaden, offline: Boolean, zurueck: () -> Unit) {
                         "ohne Netz verfügbar",
                         style = MaterialTheme.typography.labelSmall,
                         color = f.gruen,
-                        modifier = Modifier.clip(CircleShape).background(f.gruenHell).padding(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = Modifier.border(1.dp, f.gruen.copy(alpha = 0.5f), CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
                     )
                 }
                 l.stand?.let {

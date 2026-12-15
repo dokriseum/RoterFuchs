@@ -40,7 +40,7 @@ fun RahmenKnopf(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     OutlinedButton(
         onClick = onClick,
         shape = CircleShape,
-        border = BorderStroke(2.dp, f.text),
+        border = BorderStroke(1.dp, f.linie),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = f.text),
         modifier = modifier.fillMaxWidth().height(56.dp),
     ) {

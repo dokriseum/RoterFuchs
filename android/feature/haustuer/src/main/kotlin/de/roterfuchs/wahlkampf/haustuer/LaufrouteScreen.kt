@@ -1,6 +1,7 @@
 package de.roterfuchs.wahlkampf.haustuer
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,7 +59,7 @@ fun LaufrouteInhalt(r: Route, zurueck: () -> Unit, tuer: (String) -> Unit) {
         LazyColumn(Modifier.weight(1f).padding(horizontal = 20.dp)) {
             items(r.tueren, key = { it.id }) { t ->
                 val farbe = when {
-                    t.ergebnis != null -> f.gruen
+                    t.besucht -> f.gruen
                     t.id == naechste?.id -> f.blau
                     else -> Color.White
                 }
@@ -68,7 +69,7 @@ fun LaufrouteInhalt(r: Route, zurueck: () -> Unit, tuer: (String) -> Unit) {
                 ) {
                     Box(Modifier.size(12.dp).clip(CircleShape).background(farbe))
                     Text(t.adresse, color = f.text, modifier = Modifier.padding(start = 12.dp).weight(1f))
-                    Text(t.ergebnis?.text ?: "${t.klingeln} Klingeln", style = MaterialTheme.typography.bodySmall, color = f.text2)
+                    Text(t.stand, style = MaterialTheme.typography.bodySmall, color = f.text2)
                 }
             }
         }
@@ -79,7 +80,7 @@ fun LaufrouteInhalt(r: Route, zurueck: () -> Unit, tuer: (String) -> Unit) {
                     "live fürs Team",
                     style = MaterialTheme.typography.labelSmall,
                     color = f.gruen,
-                    modifier = Modifier.clip(CircleShape).background(f.gruenHell).padding(horizontal = 8.dp, vertical = 2.dp),
+                    modifier = Modifier.border(1.dp, f.gruen.copy(alpha = 0.5f), CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -92,7 +93,7 @@ fun LaufrouteInhalt(r: Route, zurueck: () -> Unit, tuer: (String) -> Unit) {
             )
             Spacer(Modifier.height(14.dp))
             if (naechste != null) {
-                HauptKnopf("Nächste Tür: ${naechste.adresse}", { tuer(naechste.id) })
+                HauptKnopf("Nächstes Haus: ${naechste.adresse}", { tuer(naechste.id) })
             } else {
                 HauptKnopf("Route fertig", zurueck)
             }

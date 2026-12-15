@@ -42,7 +42,7 @@ class Haustueren(private val jdbc: JdbcClient, private val mapper: ObjectMapper,
         """
         select r.id, r.name,
             (select coalesce(sum(t.klingeln), 0) from haustuer.tuer t where t.route_id = r.id) as haushalte,
-            (select coalesce(sum(t.klingeln), 0) from haustuer.tuer t join haustuer.besuch b on b.tuer_id = t.id
+            (select coalesce(sum(b.klingeln), 0) from haustuer.tuer t join haustuer.besuch b on b.tuer_id = t.id
                 where t.route_id = r.id) as erledigt
         from haustuer.route r
         where r.kampagne_id = :k and r.gliederung_id = :g
@@ -77,7 +77,7 @@ class Haustueren(private val jdbc: JdbcClient, private val mapper: ObjectMapper,
         val tueren = jdbc.sql(
             """
             select t.id, t.strasse, t.hausnr, t.klingeln, st_y(t.position::geometry) as lat, st_x(t.position::geometry) as lon,
-                   t.reihenfolge, b.ergebnis, b.am
+                   t.reihenfolge, b.geoeffnet, b.gespraeche, b.material, b.kein_interesse, b.am
             from haustuer.tuer t left join haustuer.besuch b on b.tuer_id = t.id
             where t.route_id = :id order by t.reihenfolge
             """
@@ -92,7 +92,10 @@ class Haustueren(private val jdbc: JdbcClient, private val mapper: ObjectMapper,
                     rs.getDouble("lat"),
                     rs.getDouble("lon"),
                     rs.getInt("reihenfolge"),
-                    rs.getString("ergebnis")?.let { Ergebnis.valueOf(it) },
+                    rs.getObject("geoeffnet") as Int?,
+                    rs.getInt("gespraeche"),
+                    rs.getInt("material"),
+                    rs.getInt("kein_interesse"),
                     rs.getTimestamp("am")?.toInstant(),
                 )
             }
@@ -107,17 +110,27 @@ class Haustueren(private val jdbc: JdbcClient, private val mapper: ObjectMapper,
             .query(UUID::class.java)
             .optional()
             .orElseThrow { NoSuchElementException("Tür $tuer") }
+        val zahl = b.tueren.groupingBy { it.ergebnis }.eachCount()
         jdbc.sql(
             """
-            insert into haustuer.besuch (tuer_id, ergebnis, von) values (:t, :e, :v)
-            on conflict (tuer_id) do update set ergebnis = excluded.ergebnis, am = now(), von = excluded.von
+            insert into haustuer.besuch (tuer_id, klingeln, geoeffnet, gespraeche, material, kein_interesse, von)
+            values (:t, :k, :o, :g, :m, :n, :v)
+            on conflict (tuer_id) do update set klingeln = excluded.klingeln, geoeffnet = excluded.geoeffnet,
+                gespraeche = excluded.gespraeche, material = excluded.material, kein_interesse = excluded.kein_interesse,
+                am = now(), von = excluded.von
             """
         )
             .param("t", tuer)
-            .param("e", b.ergebnis.name)
+            .param("k", b.klingeln)
+            .param("o", b.geoeffnet)
+            .param("g", zahl[Ergebnis.GESPRAECH] ?: 0)
+            .param("m", zahl[Ergebnis.MATERIAL] ?: 0)
+            .param("n", zahl[Ergebnis.KEIN_INTERESSE] ?: 0)
             .param("v", von)
             .update()
-        for ((frage, antwort) in b.antworten) {
+        // vor Ort gezählt, das stimmt eher als die Adressdaten
+        jdbc.sql("update haustuer.tuer set klingeln = :k where id = :t").param("k", b.klingeln).param("t", tuer).update()
+        for ((frage, antwort) in b.tueren.flatMap { it.antworten.entries }.map { it.key to it.value }) {
             jdbc.sql("insert into haustuer.antwort (route_id, frage_id, antwort, tag) values (:r, :f, :a, current_date)")
                 .param("r", route)
                 .param("f", frage)
@@ -139,7 +152,7 @@ class Haustueren(private val jdbc: JdbcClient, private val mapper: ObjectMapper,
     fun auswertung(kampagne: UUID, fragen: List<Frage>, gliederungen: Collection<UUID>): Auswertung {
         val routen = jdbc.sql(
             """
-            select r.id, coalesce(sum(t.klingeln) filter (where b.tuer_id is not null), 0) as besucht
+            select r.id, coalesce(sum(b.klingeln), 0) as besucht
             from haustuer.route r
             left join haustuer.tuer t on t.route_id = r.id
             left join haustuer.besuch b on b.tuer_id = t.id

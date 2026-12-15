@@ -149,7 +149,7 @@ private fun KonfliktKarte(e: Ausstehend, meinerGilt: () -> Unit, soLassen: () ->
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(f.gelbHell)
+            .background(f.flaeche)
             .border(1.dp, f.gelb, RoundedCornerShape(14.dp))
             .padding(16.dp),
     ) {

@@ -282,7 +282,7 @@ private fun WannKachel(text: String, an: Boolean, onClick: () -> Unit, modifier:
     Column(
         modifier
             .clip(form)
-            .background(if (an) f.rotHell else f.flaeche)
+            .background(f.flaeche)
             .border(if (an) 2.dp else 1.dp, if (an) f.rot else f.linie, form)
             .clickable(onClick = onClick)
             .padding(vertical = 16.dp),

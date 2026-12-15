@@ -17,16 +17,16 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun Chip(text: String, an: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val f = Wahlkampf.farben
-    // ausgewählt: invertiert (dunkel -> weiß, hell -> schwarz), wie im Prototyp
+    // ausgewählt: roter Rahmen und rote Schrift, sonst grau umrandet
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = if (an) f.text else f.flaeche,
-        contentColor = if (an) f.hintergrund else f.text,
-        border = if (an) null else BorderStroke(1.dp, f.linie),
-        modifier = modifier.heightIn(min = 40.dp),
+        color = f.flaeche,
+        contentColor = if (an) f.rot else f.text,
+        border = BorderStroke(if (an) 1.5.dp else 1.dp, if (an) f.rot else f.linie),
+        modifier = modifier.heightIn(min = 36.dp),
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp))
     }
 }
 

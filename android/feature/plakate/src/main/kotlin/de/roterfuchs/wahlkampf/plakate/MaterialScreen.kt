@@ -93,14 +93,18 @@ fun MaterialInhalt(u: Uebersicht?, darfSperrzonen: Boolean, zurueck: () -> Unit,
             if (u.kontingente.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(f.flaeche).padding(16.dp)) {
-                    Text("Kontingent je Bezirk", fontWeight = FontWeight.SemiBold, color = f.text)
+                    Text("Genehmigtes Kontingent", fontWeight = FontWeight.SemiBold, color = f.text)
                     u.kontingente.forEach { k ->
                         val anteil = if (k.genehmigt == 0) 1f else k.genutzt.toFloat() / k.genehmigt
                         val farbe = if (anteil >= 0.9f) f.gelb else f.gruen
                         Spacer(Modifier.height(10.dp))
                         Row {
                             Text(
-                                if (k.art == "GROSSFLAECHE") "Großflächen (Bezirk)" else k.gliederung,
+                                when (k.art) {
+                                    "GROSSFLAECHE" -> "Großflächen (Bezirk)"
+                                    "PLAKAT" -> "${k.gliederung} · Plakate"
+                                    else -> "${k.gliederung} · ${k.art}"
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = f.text,
                                 modifier = Modifier.weight(1f),

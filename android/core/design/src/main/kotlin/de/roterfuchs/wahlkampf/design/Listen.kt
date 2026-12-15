@@ -1,6 +1,7 @@
 package de.roterfuchs.wahlkampf.design
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,13 +57,13 @@ fun Abschnitt(titel: String, modifier: Modifier = Modifier) {
     )
 }
 
+/** Symbol mit feinem Rahmen. Farbe nur am Symbol, die Fläche bleibt ruhig. */
 @Composable
-fun SymbolKachel(symbol: ImageVector, hintergrund: Color, farbe: Color, groesse: Int = 40) {
+fun SymbolKachel(symbol: ImageVector, farbe: Color, groesse: Int = 40) {
     Box(
         Modifier
             .size(groesse.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(hintergrund),
+            .border(1.dp, Wahlkampf.farben.linie, RoundedCornerShape(10.dp)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(symbol, contentDescription = null, tint = farbe, modifier = Modifier.size((groesse * 0.55f).dp))
@@ -90,11 +91,7 @@ fun Zeile(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (symbol != null) {
-            if (symbolRot) {
-                SymbolKachel(symbol, f.rotHell, f.rot)
-            } else {
-                SymbolKachel(symbol, if (f.dunkel) Color.Black else f.hintergrund, f.text)
-            }
+            SymbolKachel(symbol, if (symbolRot) f.rot else f.text)
             Spacer(Modifier.width(14.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
@@ -116,4 +113,15 @@ fun Zeile(
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = f.text2)
         }
     }
+}
+
+/** kleines Schild wie „öffentlich“: nur Rahmen und Schrift, keine Fläche */
+@Composable
+fun Etikett(text: String, farbe: Color = Wahlkampf.farben.text2, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = farbe,
+        modifier = modifier.border(1.dp, farbe.copy(alpha = 0.5f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+    )
 }

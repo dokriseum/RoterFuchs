@@ -146,7 +146,7 @@ private fun Kachel(titel: String, symbol: ImageVector, onClick: () -> Unit, modi
             .padding(16.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        SymbolKachel(symbol, f.rotHell, f.rot, groesse = 44)
+        SymbolKachel(symbol, f.rot, groesse = 44)
         Spacer(Modifier.height(12.dp))
         Text(titel, style = MaterialTheme.typography.titleMedium, color = f.text)
     }

@@ -1,6 +1,8 @@
 package de.roterfuchs.wahlkampf.aktionen
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,7 +28,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,8 +35,8 @@ import androidx.compose.ui.unit.dp
 import de.roterfuchs.wahlkampf.data.Ausleihen
 import de.roterfuchs.wahlkampf.data.Gegenstand
 import de.roterfuchs.wahlkampf.data.MaterialRepository
-import de.roterfuchs.wahlkampf.data.uhrzeit
 import de.roterfuchs.wahlkampf.data.berlin
+import de.roterfuchs.wahlkampf.data.uhrzeit
 import de.roterfuchs.wahlkampf.design.Chip
 import de.roterfuchs.wahlkampf.design.Gruppe
 import de.roterfuchs.wahlkampf.design.Hinweis
@@ -125,13 +126,13 @@ private fun Rechts(g: Gegenstand, ich: String?, ausleihen: (Gegenstand) -> Unit,
     val f = Wahlkampf.farben
     Column(horizontalAlignment = Alignment.End) {
         val (text, hg, vg) = when {
-            g.verbrauch && g.knapp -> Triple("knapp", f.gelbHell, f.gelb)
-            g.verbrauch -> Triple("genug", f.gruenHell, f.gruen)
-            g.frei == 0 && g.ausgeliehen.any { it.personId == ich } -> Triple("bei dir", f.blauHell, f.blau)
-            g.frei == 0 -> Triple("bei ${g.ausgeliehen.first().name.substringBefore(' ')}", f.hintergrund, f.text)
-            else -> Triple("${g.frei} frei", f.gruenHell, f.gruen)
+            g.verbrauch && g.knapp -> Triple("knapp", f.gelb, f.gelb)
+            g.verbrauch -> Triple("genug", f.linie, f.text2)
+            g.frei == 0 && g.ausgeliehen.any { it.personId == ich } -> Triple("bei dir", f.linie, f.text)
+            g.frei == 0 -> Triple("bei ${g.ausgeliehen.first().name.substringBefore(' ')}", f.linie, f.text2)
+            else -> Triple("${g.frei} frei", f.linie, f.text2)
         }
-        Text(text, style = MaterialTheme.typography.labelSmall, color = vg, modifier = Modifier.clip(CircleShape).background(hg).padding(horizontal = 8.dp, vertical = 2.dp))
+        Text(text, style = MaterialTheme.typography.labelSmall, color = vg, modifier = Modifier.border(1.dp, hg, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp))
         val knopf: Pair<String, () -> Unit>? = when {
             g.verbrauch && g.knapp -> "Nachbestellen" to { nachbestellen(g) }
             !g.verbrauch && g.frei > 0 -> "Ausleihen" to { ausleihen(g) }

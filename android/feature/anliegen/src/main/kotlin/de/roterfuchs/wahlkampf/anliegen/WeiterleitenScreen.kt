@@ -85,9 +85,9 @@ fun WeiterleitenInhalt(
         Kopfzeile("Anliegen #${a.nummer}", zurueck)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Marke(a.status.lowercase().replace('_', ' '), f.rotHell, f.rot)
+                Marke(a.status.lowercase().replace('_', ' '), f.rot.copy(alpha = 0.5f), f.rot)
                 Text(a.thema, style = MaterialTheme.typography.labelLarge, color = f.text)
-                if (a.antwortGewuenscht) Marke("Antwort gewünscht", f.blauHell, f.blau)
+                if (a.antwortGewuenscht) Marke("Antwort gewünscht", f.linie, f.text2)
             }
             Spacer(Modifier.height(12.dp))
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(f.flaeche).padding(16.dp)) {
@@ -125,7 +125,7 @@ fun WeiterleitenInhalt(
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf("NEU", "WEITERGELEITET", "BEANTWORTET").forEach { s ->
-                    if (s == a.status) Marke(s.lowercase(), f.rotHell, f.rot)
+                    if (s == a.status) Marke(s.lowercase(), f.rot.copy(alpha = 0.5f), f.rot)
                     else Text(s.lowercase(), style = MaterialTheme.typography.labelMedium, color = f.text2)
                 }
                 Text(a.frist?.let { "Frist bis " + LocalDate.parse(it).format(DateTimeFormatter.ofPattern("d.M.")) } ?: "Frist 14 Tage", style = MaterialTheme.typography.labelMedium, color = f.text2)
@@ -145,6 +145,6 @@ private fun Marke(text: String, hg: Color, vg: Color) {
         text,
         style = MaterialTheme.typography.labelMedium,
         color = vg,
-        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(hg).padding(horizontal = 8.dp, vertical = 3.dp),
+        modifier = Modifier.border(1.dp, hg, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
     )
 }

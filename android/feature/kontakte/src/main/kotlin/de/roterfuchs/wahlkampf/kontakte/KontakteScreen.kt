@@ -1,6 +1,7 @@
 package de.roterfuchs.wahlkampf.kontakte
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -97,8 +98,8 @@ fun KontakteInhalt(
             Text(
                 "Einladen",
                 style = MaterialTheme.typography.labelLarge,
-                color = Color.White,
-                modifier = Modifier.clip(CircleShape).background(f.rot).clickable(onClick = einladen).padding(horizontal = 14.dp, vertical = 8.dp),
+                color = f.rot,
+                modifier = Modifier.clip(CircleShape).border(1.dp, f.rot.copy(alpha = 0.6f), CircleShape).clickable(onClick = einladen).padding(horizontal = 14.dp, vertical = 8.dp),
             )
         })
         OutlinedTextField(

@@ -84,4 +84,18 @@ class DemoServerTest {
             assertEquals("$p: ${a.text}", 200, a.code)
         }
     }
+
+    @Test
+    fun `Hausbesuch mit mehreren Tueren`() {
+        fun senden(body: String) = server.bearbeiten(
+            Anfrage("POST", "api/haustuer/tueren/tuer-3-5/besuch".split("/"), emptyMap(), body), testkonto("helga"),
+        )
+        assertEquals(400, senden("""{"klingeln":3,"geoeffnet":2,"tueren":[]}""").code)
+        val ok = senden("""{"klingeln":5,"geoeffnet":2,"tueren":[{"ergebnis":"GESPRAECH","antworten":{"thema":"Mieten und Wohnen"}},{"ergebnis":"MATERIAL"}]}""")
+        assertEquals(201, ok.code)
+        val r = json.decodeFromString<de.roterfuchs.wahlkampf.data.Route>(get("haustuer/routen/route-3", "helga").text)
+        val haus = r.tueren.first { it.id == "tuer-3-5" }
+        assertEquals(5, haus.klingeln)
+        assertEquals("2 von 5 offen · 1 Gespräch", haus.stand)
+    }
 }

@@ -219,7 +219,15 @@ class DemoDaten(private val heute: LocalDate = LocalDate.now(BERLIN)) {
         Route(
             "route-3", "Route 3 · Kaskelkiez", "kampagne-wohnen",
             (1..12).map { n ->
-                Tuer("tuer-3-$n", "Kaskelstr.", (n * 2).toString(), if (n % 3 == 0) 6 else 3, 52.5002, 13.4768 + n * 0.0003, n)
+                val k = if (n % 3 == 0) 6 else 3
+                val t = Tuer("tuer-3-$n", "Kaskelstr.", (n * 2).toString(), k, 52.5002, 13.4768 + n * 0.0003, n)
+                // die ersten drei Häuser waren Helga und Tom schon
+                when (n) {
+                    1 -> t.copy(geoeffnet = 0, am = um(-1, 15))
+                    2 -> t.copy(geoeffnet = 2, gespraeche = 1, keinInteresse = 1, am = um(-1, 15, 10))
+                    3 -> t.copy(geoeffnet = 3, gespraeche = 2, material = 1, am = um(-1, 15, 25))
+                    else -> t
+                }
             },
         ),
         Route(

@@ -101,7 +101,7 @@ fun RouteWaehlenInhalt(z: WahlZustand, zurueck: () -> Unit, waehlen: (String) ->
                             "Kampagne Landesverband",
                             style = MaterialTheme.typography.labelSmall,
                             color = f.blau,
-                            modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(f.blauHell).padding(horizontal = 6.dp, vertical = 2.dp),
+                            modifier = Modifier.border(1.dp, f.blau.copy(alpha = 0.5f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
                         )
                         k.bis?.let {
                             val d = LocalDate.parse(it)

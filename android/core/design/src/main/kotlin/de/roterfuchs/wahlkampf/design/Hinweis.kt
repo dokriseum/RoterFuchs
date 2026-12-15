@@ -1,6 +1,7 @@
 package de.roterfuchs.wahlkampf.design
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,15 +28,18 @@ enum class HinweisArt { INFO, OK, WARNUNG }
 fun Hinweis(text: String, art: HinweisArt = HinweisArt.INFO, modifier: Modifier = Modifier, symbol: ImageVector? = null) {
     val f = Wahlkampf.farben
     val (hg, vg, sym) = when (art) {
-        HinweisArt.INFO -> Triple(f.blauHell, f.blau, Icons.Outlined.Info)
-        HinweisArt.OK -> Triple(f.gruenHell, f.gruen, Icons.Outlined.Shield)
-        HinweisArt.WARNUNG -> Triple(f.gelbHell, f.gelb, Icons.Outlined.WarningAmber)
+        HinweisArt.INFO -> Triple(f.linie, f.blau, Icons.Outlined.Info)
+        HinweisArt.OK -> Triple(f.linie, f.gruen, Icons.Outlined.Shield)
+        HinweisArt.WARNUNG -> Triple(f.gelb.copy(alpha = 0.6f), f.gelb, Icons.Outlined.WarningAmber)
     }
+    // Farbe nur am Symbol, bei Warnungen auch am Rahmen
+    val form = RoundedCornerShape(12.dp)
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(hg)
+            .clip(form)
+            .background(f.flaeche)
+            .border(1.dp, hg, form)
             .padding(14.dp),
     ) {
         Icon(symbol ?: sym, contentDescription = null, tint = vg, modifier = Modifier.size(20.dp))

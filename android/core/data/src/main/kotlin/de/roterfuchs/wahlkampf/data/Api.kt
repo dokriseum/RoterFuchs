@@ -2,6 +2,7 @@ package de.roterfuchs.wahlkampf.data
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
@@ -11,6 +12,7 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
@@ -43,3 +45,7 @@ class Api(private val sitzung: Sitzung, abfangen: List<Interceptor> = emptyList(
         header(HttpHeaders.Authorization, "Bearer ${sitzung.token()}")
     }
 }
+
+/** true, wenn der Server mit 403 geantwortet hat: die Rolle darf das nicht sehen */
+fun Throwable.verboten(): Boolean =
+    this is ClientRequestException && response.status == HttpStatusCode.Forbidden

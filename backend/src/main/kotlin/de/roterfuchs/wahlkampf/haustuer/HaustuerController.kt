@@ -38,6 +38,7 @@ class HaustuerController(private val h: Haustueren, private val konten: Konten) 
     @PostMapping("/tueren/{id}/besuch")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun besuch(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody b: Besuch) {
+        if (!b.stimmt()) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Haushalte, geöffnet und Türen passen nicht zusammen")
         h.besuchen(id, b, jwt.personId())
     }
 

@@ -192,8 +192,8 @@ private fun StatusKachel(s: PlakatStatus, an: Boolean, onClick: () -> Unit, modi
     Column(
         modifier
             .clip(form)
-            .background(if (an) f.gruenHell else f.flaeche)
-            .border(if (an) 2.dp else 1.dp, if (an) f.gruen else f.linie, form)
+            .background(f.flaeche)
+            .border(if (an) 2.dp else 1.dp, if (an) f.text else f.linie, form)
             .clickable(onClick = onClick)
             .padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

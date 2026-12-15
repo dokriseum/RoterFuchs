@@ -8,7 +8,9 @@ import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.simple.JdbcClient
 import java.util.UUID
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @SpringBootTest
 @Import(TestDatenbank::class)
@@ -44,7 +46,7 @@ class AuswertungTest {
     fun `kleine Route zaehlt nicht mit`() {
         val k = kampagne()
         // 2 Türen mit je 1 Klingel: nur 2 Haushalte
-        route(k, 2, 1).forEach { h.besuchen(it, Besuch(Ergebnis.GESPRAECH, mapOf("thema" to "Mieten")), ich) }
+        route(k, 2, 1).forEach { h.besuchen(it, Besuch(1, 1, listOf(AnDerTuer(Ergebnis.GESPRAECH, mapOf("thema" to "Mieten")))), ich) }
 
         val a = h.auswertung(k, listOf(frage), setOf(g))
 
@@ -57,11 +59,42 @@ class AuswertungTest {
     fun `ab fuenf Haushalten und fuenf Antworten gibt es Zahlen`() {
         val k = kampagne()
         val t = route(k, 6, 3)
-        t.forEachIndexed { i, id -> h.besuchen(id, Besuch(Ergebnis.GESPRAECH, mapOf("thema" to if (i < 4) "Mieten" else "Bus")), ich) }
+        t.forEachIndexed { i, id ->
+            h.besuchen(id, Besuch(3, 1, listOf(AnDerTuer(Ergebnis.GESPRAECH, mapOf("thema" to if (i < 4) "Mieten" else "Bus")))), ich)
+        }
 
         val a = h.auswertung(k, listOf(frage), setOf(g))
 
         assertEquals(18, a.haushalte)
         assertEquals(listOf(AntwortZahl("Mieten", 4), AntwortZahl("Bus", 2)), a.fragen.single().antworten)
+    }
+
+    @Test
+    fun `Haus mit mehreren offenen Tueren`() {
+        val k = kampagne()
+        val t = route(k, 1, 4).single()
+        // vor Ort sind es 6 Klingeln statt 4, 3 machen auf
+        val tueren = listOf(
+            AnDerTuer(Ergebnis.GESPRAECH, mapOf("thema" to "Mieten")),
+            AnDerTuer(Ergebnis.GESPRAECH, mapOf("thema" to "Bus")),
+            AnDerTuer(Ergebnis.KEIN_INTERESSE),
+        )
+        h.besuchen(t, Besuch(6, 3, tueren), ich)
+
+        val r = jdbc.sql("select route_id from haustuer.tuer where id = :t").param("t", t).query(UUID::class.java).single()
+        val haus = h.route(r)!!.tueren.single()
+        assertEquals(6, haus.klingeln)
+        assertEquals(3, haus.geoeffnet)
+        assertEquals(2, haus.gespraeche)
+        assertEquals(1, haus.keinInteresse)
+        assertEquals(6, h.routen(k, g).single().erledigt)
+    }
+
+    @Test
+    fun `Zahlen muessen zusammenpassen`() {
+        assertTrue(Besuch(6, 0).stimmt())
+        assertFalse(Besuch(3, 4, List(4) { AnDerTuer(Ergebnis.MATERIAL) }).stimmt())
+        assertFalse(Besuch(3, 2, listOf(AnDerTuer(Ergebnis.MATERIAL))).stimmt())
+        assertFalse(Besuch(0, 0).stimmt())
     }
 }

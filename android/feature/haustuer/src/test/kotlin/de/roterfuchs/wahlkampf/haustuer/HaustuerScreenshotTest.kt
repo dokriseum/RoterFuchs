@@ -3,7 +3,6 @@ package de.roterfuchs.wahlkampf.haustuer
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import de.roterfuchs.wahlkampf.data.Einwand
-import de.roterfuchs.wahlkampf.data.Ergebnis
 import de.roterfuchs.wahlkampf.data.Frage
 import de.roterfuchs.wahlkampf.data.Kampagne
 import de.roterfuchs.wahlkampf.data.Leitfaden
@@ -21,7 +20,11 @@ class HaustuerScreenshotTest {
 
     private val frage = Frage("thema", "Welches Thema ist hier im Kiez gerade am wichtigsten?", listOf("Mieten und Wohnen", "Bus, Bahn, Radwege", "Kitas und Schulen", "Sicherheit", "Etwas anderes"))
     private val tueren = List(12) { i ->
-        Tuer("$i", "Kaskelstr.", "${(i + 1) * 2}", if (i % 3 == 2) 6 else 3, 52.5, 13.47, i, if (i < 5) Ergebnis.GESPRAECH else null)
+        val besucht = i < 5
+        Tuer(
+            "$i", "Kaskelstr.", "${(i + 1) * 2}", if (i % 3 == 2) 6 else 3, 52.5, 13.47, i,
+            geoeffnet = if (besucht) i % 3 else null, gespraeche = if (besucht) (i % 3).coerceAtMost(1) else 0,
+        )
     }
 
     @Test
@@ -48,13 +51,18 @@ class HaustuerScreenshotTest {
     }
 
     @Test
+    fun haus() = paparazzi.snapshot {
+        WahlkampfTheme(dunkel = true) { HausInhalt(tueren[5], 6, 12, 6, 2, {}, {}, {}, {}) }
+    }
+
+    @Test
     fun anDerTuer() = paparazzi.snapshot {
-        WahlkampfTheme(dunkel = true) { AnDerTuerInhalt(tueren[5], 6, 12, {}, {}) }
+        WahlkampfTheme(dunkel = true) { AnDerTuerInhalt("Kaskelstr. 12", 1, 2, {}, {}) }
     }
 
     @Test
     fun frage() = paparazzi.snapshot {
-        WahlkampfTheme(dunkel = false) { FrageInhalt(frage, 1, 4, "Mieten und Wohnen", {}, {}, {}) }
+        WahlkampfTheme(dunkel = false) { FrageInhalt(frage, "Tür 1 · Frage 1 von 4", "Mieten und Wohnen", {}, {}, {}) }
     }
 
     @Test

@@ -1,6 +1,7 @@
 package de.roterfuchs.wahlkampf.aktionen
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -137,14 +138,14 @@ fun AktionZeile(a: Aktion, onClick: () -> Unit) {
 fun Marke(text: String, gruen: Boolean = false, blau: Boolean = false) {
     val f = Wahlkampf.farben
     val (hg, vg) = when {
-        gruen -> f.gruenHell to f.gruen
-        blau -> f.blauHell to f.blau
-        else -> f.hintergrund to f.text2
+        gruen -> f.gruen to f.gruen
+        blau -> f.blau to f.blau
+        else -> f.linie to f.text2
     }
     Text(
         text,
         style = MaterialTheme.typography.labelSmall,
         color = vg,
-        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(hg).padding(horizontal = 6.dp, vertical = 2.dp),
+        modifier = Modifier.border(1.dp, hg.copy(alpha = 0.5f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
