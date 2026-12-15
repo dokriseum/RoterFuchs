@@ -4,7 +4,7 @@ import SwiftUI
 private let maxKlingeln = 200
 
 /// Wo man gerade im Haus ist. Türen und Fragen zählen ab 0.
-private enum Schritt: Equatable {
+private enum TuerSchritt: Equatable {
     case zaehlen
     case anTuer(Int)
     case gespraech(tuer: Int, frage: Int)
@@ -18,7 +18,7 @@ struct TuerAnsicht: View {
     let tuerId: String
     @Environment(AppModell.self) private var m
     @Environment(Navigation.self) private var nav
-    @State private var schritt = Schritt.zaehlen
+    @State private var schritt = TuerSchritt.zaehlen
     @State private var klingeln = 1
     @State private var geoeffnet = 0
     @State private var tueren: [AnDerTuer] = []
