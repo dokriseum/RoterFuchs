@@ -1,6 +1,7 @@
 package de.roterfuchs.wahlkampf.plakat
 
 import de.roterfuchs.wahlkampf.konto.Konten
+import de.roterfuchs.wahlkampf.konto.Rolle
 import de.roterfuchs.wahlkampf.konto.personId
 import org.springframework.http.ContentDisposition
 import org.springframework.http.HttpHeaders
@@ -22,7 +23,10 @@ class PlakatExport(private val repo: PlakatRepository, private val konten: Konte
     private val datum = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").withZone(ZoneId.of("Europe/Berlin"))
 
     @GetMapping("/api/plakate/uebersicht")
-    fun uebersicht(@RequestParam gliederung: UUID) = uebersicht.fuer(gliederung)
+    fun uebersicht(@AuthenticationPrincipal jwt: Jwt, @RequestParam gliederung: UUID): Uebersicht {
+        konten.pruefen(jwt.personId(), gliederung, *PlakatController.DUERFEN)
+        return uebersicht.fuer(gliederung)
+    }
 
     /** PLA-09: Nachweis fürs Ordnungsamt. Semikolon und Komma als Dezimaltrenner, damit Excel es direkt öffnet */
     @GetMapping("/api/plakate/export.csv")
@@ -68,8 +72,8 @@ class PlakatExport(private val repo: PlakatRepository, private val konten: Konte
     }
 
     private fun plakate(jwt: Jwt, gliederung: UUID): List<Plakat> {
-        // TODO Rolle prüfen, gerade darf jeder mit Konto exportieren
-        jwt.personId()
+        // Standorte aller Plakate gehen nur an die, die mit dem Ordnungsamt zu tun haben
+        konten.pruefen(jwt.personId(), gliederung, *Rolle.LEITUNG)
         return repo.inGliederungen(konten.gliederungenMitUnterbau(listOf(gliederung)), null, null, null)
             .filter { it.status != PlakatStatus.ABGEHAENGT }
     }

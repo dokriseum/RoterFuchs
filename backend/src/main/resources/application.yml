@@ -2,9 +2,10 @@ spring:
   application:
     name: wahlkampf
   datasource:
-    url: jdbc:postgresql://localhost:5432/wahlkampf
-    username: wahlkampf
-    password: wahlkampf
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/wahlkampf}
+    username: ${DB_USER:wahlkampf}
+    # bewusst ohne Standardpasswort, siehe .env.example
+    password: ${DB_PASSWORD:}
   jackson:
     serialization:
       write-dates-as-timestamps: false
@@ -12,7 +13,12 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:8180/realms/wahlkampf
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/wahlkampf}
+          # Keycloak schreibt das über den Audience-Mapper am Client wahlkampf-app ins Token
+          audiences: wahlkampf-api
+  servlet:
+    multipart:
+      enabled: false
   modulith:
     events:
       jdbc:
@@ -20,11 +26,19 @@ spring:
           enabled: true
       republish-outstanding-events-on-restart: true
 
+server:
+  error:
+    include-message: never
+    include-stacktrace: never
+
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health
+  endpoint:
+    health:
+      show-details: never
 
 wahlkampf:
   wahltag: 2025-02-23
@@ -33,7 +47,16 @@ wahlkampf:
   anliegen:
     # RUE-06, Antwortfrist ab Weiterleitung
     frist-tage: 14
-  web-url: http://localhost:8080
+  web-url: ${WEB_URL:http://localhost:8080}
+  keycloak:
+    url: ${KEYCLOAK_URL:}
+    realm: wahlkampf
+    client-id: wahlkampf-backend
+    client-secret: ${KEYCLOAK_BACKEND_SECRET:}
+  mail:
+    von: ${MAIL_VON:}
+  cors:
+    erlaubt: ${CORS_ERLAUBT:}
   einladung:
     # TODO richtige Seite vom Landesverband eintragen
     antrag-url: https://www.spd.de/

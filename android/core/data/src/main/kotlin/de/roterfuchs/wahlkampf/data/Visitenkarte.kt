@@ -1,6 +1,7 @@
 package de.roterfuchs.wahlkampf.data
 
 import android.content.Context
+import de.roterfuchs.wahlkampf.data.lokal.SicherePrefs
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -42,9 +43,9 @@ fun vcard(k: Visitenkarte): String {
 private fun esc(s: String) = s.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n")
 
 class VisitenkartenSpeicher(context: Context) {
-    private val prefs = context.getSharedPreferences("visitenkarte", Context.MODE_PRIVATE)
+    private val prefs = SicherePrefs(context, "visitenkarte")
 
-    fun laden(): Visitenkarte? = prefs.getString("karte", null)?.let { runCatching { json.decodeFromString<Visitenkarte>(it) }.getOrNull() }
+    fun laden(): Visitenkarte? = prefs.getString("karte")?.let { runCatching { json.decodeFromString<Visitenkarte>(it) }.getOrNull() }
 
-    fun speichern(k: Visitenkarte) = prefs.edit().putString("karte", json.encodeToString(k)).apply()
+    fun speichern(k: Visitenkarte) = prefs.putString("karte", json.encodeToString(k))
 }

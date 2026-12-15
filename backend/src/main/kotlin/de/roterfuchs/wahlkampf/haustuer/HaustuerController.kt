@@ -23,46 +23,85 @@ import java.util.UUID
 class HaustuerController(private val h: Haustueren, private val konten: Konten) {
 
     @GetMapping("/kampagnen")
-    fun kampagnen(@RequestParam gliederung: UUID): List<Kampagne> {
-        // eigene Gliederung und alles darüber
+    fun kampagnen(@AuthenticationPrincipal jwt: Jwt, @RequestParam gliederung: UUID): List<Kampagne> {
+        konten.pruefen(jwt.personId(), gliederung, *Rolle.AKTIVE)
+        return kampagnenFuer(gliederung)
+    }
+
+    /** eigene Gliederung und alles darüber */
+    private fun kampagnenFuer(gliederung: UUID): List<Kampagne> {
         val oben = generateSequence(konten.gliederung(gliederung)) { g -> g.parentId?.let { konten.gliederung(it) } }.map { it.id }.toList()
         return h.kampagnen(oben, gliederung)
     }
 
     @GetMapping("/kampagnen/{id}/routen")
-    fun routen(@PathVariable id: UUID, @RequestParam gliederung: UUID) = h.routen(id, gliederung)
+    fun routen(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestParam gliederung: UUID): List<RouteKurz> {
+        konten.pruefen(jwt.personId(), gliederung, *Rolle.AKTIVE)
+        return h.routen(id, gliederung)
+    }
 
     @GetMapping("/routen/{id}")
-    fun route(@PathVariable id: UUID) = h.route(id) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+    fun route(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): Route {
+        laufen(jwt, id)
+        return h.route(id) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+    }
 
     @PostMapping("/tueren/{id}/besuch")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun besuch(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody b: Besuch) {
+        laufen(jwt, h.routeDerTuer(id) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND))
         if (!b.stimmt()) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Haushalte, geöffnet und Türen passen nicht zusammen")
         h.besuchen(id, b, jwt.personId())
     }
 
+    /** Ist ein Team eingeteilt, laufen nur die (und die Koordination). Ohne Team alle aus der Gliederung. */
+    private fun laufen(jwt: Jwt, route: UUID) {
+        val p = jwt.personId()
+        val (gliederung, team) = h.zuordnung(route) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        konten.pruefen(p, gliederung, *Rolle.AKTIVE)
+        if (team.isNotEmpty() && p !in team && !konten.hatRolle(p, gliederung, *Rolle.LEITUNG)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Route ist einem Team zugeteilt")
+        }
+    }
+
     @GetMapping("/kampagnen/{id}/leitfaden")
-    fun leitfaden(@PathVariable id: UUID) = h.leitfaden(id) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+    fun leitfaden(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): Leitfaden {
+        val g = h.gliederungDerKampagne(id) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        if (!konten.imBereich(jwt.personId(), g, *Rolle.AKTIVE)) throw ResponseStatusException(HttpStatus.FORBIDDEN)
+        return h.leitfaden(id) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+    }
 
     @GetMapping("/kampagnen/{id}/auswertung")
     fun auswertung(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestParam gliederung: UUID): Auswertung {
-        if (!konten.hatRolle(jwt.personId(), gliederung, Rolle.KOORDINATION, Rolle.KAMPAGNENLEITUNG)) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN)
-        }
-        val k = kampagnen(gliederung).find { it.id == id } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        konten.pruefen(jwt.personId(), gliederung, *Rolle.LEITUNG)
+        val k = kampagnenFuer(gliederung).find { it.id == id } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
         return h.auswertung(id, k.fragen, konten.gliederungenMitUnterbau(listOf(gliederung)))
     }
 
     @PostMapping("/kampagnen/{id}/routen")
     @ResponseStatus(HttpStatus.CREATED)
     fun routeAnlegen(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody neu: NeueRoute): RouteAngelegt {
-        if (!konten.hatRolle(jwt.personId(), neu.gliederungId, Rolle.KOORDINATION)) throw ResponseStatusException(HttpStatus.FORBIDDEN)
+        konten.pruefen(jwt.personId(), neu.gliederungId, Rolle.KOORDINATION)
+        if (kampagnenFuer(neu.gliederungId).none { it.id == id }) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        if (neu.name.isBlank() || neu.name.length > 80) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Name fehlt oder ist zu lang")
+        teamPruefen(neu.gliederungId, neu.team)
         return h.routeAnlegen(id, neu)
     }
 
-    // FIXME prüft nicht, ob die Route zur eigenen Gliederung gehört
     @PutMapping("/routen/{id}/team")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    fun team(@PathVariable id: UUID, @RequestBody team: List<UUID>) = h.teamSetzen(id, team)
+    fun team(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody team: List<UUID>) {
+        val (gliederung, _) = h.zuordnung(id) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        konten.pruefen(jwt.personId(), gliederung, *Rolle.LEITUNG)
+        teamPruefen(gliederung, team)
+        h.teamSetzen(id, team.distinct())
+    }
+
+    /** nur Leute, die in der Gliederung mitmachen, sonst landen Fremde auf der Route */
+    private fun teamPruefen(gliederung: UUID, team: List<UUID>) {
+        if (team.size > 20) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Höchstens 20 im Team")
+        if (team.any { !konten.hatRolle(it, gliederung, *Rolle.AKTIVE) }) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Nicht alle gehören zur Gliederung")
+        }
+    }
 }

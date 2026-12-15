@@ -1,6 +1,7 @@
 package de.roterfuchs.wahlkampf.data
 
 import android.content.Context
+import de.roterfuchs.wahlkampf.data.lokal.SicherePrefs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,36 +12,33 @@ import net.openid.appauth.AuthorizationService
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/**
- * Hält den AuthState von AppAuth. Liegt (noch) unverschlüsselt in den SharedPreferences.
- * TODO: verschlüsseln, siehe SEC-04
- */
+/** Hält den AuthState von AppAuth, verschlüsselt mit einem Keystore-Schlüssel (SEC-04) */
 class Sitzung(context: Context) {
 
-    private val prefs = context.getSharedPreferences("sitzung", Context.MODE_PRIVATE)
+    private val prefs = SicherePrefs(context, "sitzung")
     private val dienst = AuthorizationService(
         context,
-        AppAuthConfiguration.Builder().setConnectionBuilder(HttpVerbindung).build(),
+        AppAuthConfiguration.Builder().setConnectionBuilder(verbindung).build(),
     )
 
-    var state: AuthState = prefs.getString("auth", null)?.let { AuthState.jsonDeserialize(it) } ?: AuthState()
+    var state: AuthState = prefs.getString("auth")?.let { runCatching { AuthState.jsonDeserialize(it) }.getOrNull() } ?: AuthState()
         private set
 
     private val _angemeldet = MutableStateFlow(state.isAuthorized)
     val angemeldet: StateFlow<Boolean> = _angemeldet.asStateFlow()
 
     var gliederungId: String?
-        get() = prefs.getString("gliederung", null)
-        set(value) = prefs.edit().putString("gliederung", value).apply()
+        get() = prefs.getString("gliederung")
+        set(value) = prefs.putString("gliederung", value)
 
     fun speichern(neu: AuthState) {
         state = neu
-        prefs.edit().putString("auth", neu.jsonSerializeString()).apply()
+        prefs.putString("auth", neu.jsonSerializeString())
         _angemeldet.value = neu.isAuthorized
     }
 
     fun abmelden() {
-        prefs.edit().clear().apply()
+        prefs.clear()
         state = AuthState()
         _angemeldet.value = false
     }
@@ -53,7 +51,7 @@ class Sitzung(context: Context) {
                 k.resumeWithException(ex ?: IllegalStateException("kein Token"))
             } else {
                 // Refresh kann den State ändern
-                prefs.edit().putString("auth", state.jsonSerializeString()).apply()
+                prefs.putString("auth", state.jsonSerializeString())
                 k.resume(accessToken)
             }
         }

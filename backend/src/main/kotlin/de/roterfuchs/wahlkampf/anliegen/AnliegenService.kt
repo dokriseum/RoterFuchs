@@ -120,6 +120,13 @@ class AnliegenService(
         .query(UUID::class.java)
         .single()
 
+    /** Gliederung und wer es aufgenommen hat, null wenn es das Anliegen nicht gibt */
+    fun herkunft(id: UUID): Pair<UUID, UUID?>? = jdbc.sql("select gliederung_id, von from anliegen.anliegen where id = :id")
+        .param("id", id)
+        .query { rs, _ -> rs.getObject(1, UUID::class.java) to rs.getObject(2, UUID::class.java) }
+        .optional()
+        .orElse(null)
+
     fun perToken(token: String): Anliegen? = jdbc.sql("select * from anliegen.anliegen where token = :t")
         .param("t", token)
         .query { rs, _ -> anliegen(rs) }
@@ -143,7 +150,7 @@ class AnliegenService(
 
     private fun kurz(): String {
         val zeichen = "abcdefghkmnpqrstuvwxyz23456789"
-        return (1..3).map { zeichen[zufall.nextInt(zeichen.length)] }.joinToString("")
+        return (1..TOKEN_ZEICHEN).map { zeichen[zufall.nextInt(zeichen.length)] }.joinToString("")
     }
 
     private fun anliegen(rs: ResultSet, mitVerlauf: Boolean = true): Anliegen {
@@ -170,4 +177,9 @@ class AnliegenService(
         .param("id", id)
         .query { rs, _ -> Schritt(AnliegenStatus.valueOf(rs.getString(1)), rs.getString(2), rs.getTimestamp(3).toInstant()) }
         .list()
+
+    companion object {
+        /** 30 Zeichen hoch 12, durchprobieren lohnt sich auch ohne Drossel nicht */
+        const val TOKEN_ZEICHEN = 12
+    }
 }

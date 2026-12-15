@@ -41,13 +41,13 @@ class GebietController(private val gebiete: Gebiete, private val konten: Konten)
         @RequestParam(defaultValue = "name") nameFeld: String,
         @RequestBody geojson: JsonNode,
     ): ImportErgebnis {
-        if (!konten.hatRolle(jwt.personId(), gliederung, Rolle.KOORDINATION, Rolle.KAMPAGNENLEITUNG)) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN)
-        }
+        // Stimmbezirke und Wahlkreise gelten für alle Gliederungen, die darf nur die Gebietsverwaltung tauschen
+        val allgemein = art == GebietsArt.STIMMBEZIRK || art == GebietsArt.WAHLKREIS
+        konten.pruefen(jwt.personId(), gliederung, *(if (allgemein) Rolle.GEBIETE else Rolle.LEITUNG + Rolle.GEBIETE))
         if (geojson.path("type").asText() != "FeatureCollection") {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "FeatureCollection erwartet")
         }
-        val zuordnen = if (art == GebietsArt.STIMMBEZIRK || art == GebietsArt.WAHLKREIS) null else gliederung
+        val zuordnen = if (allgemein) null else gliederung
         return gebiete.importieren(geojson, art, ab, quelle, schluesselFeld, nameFeld, zuordnen)
     }
 
@@ -63,9 +63,8 @@ class GebietController(private val gebiete: Gebiete, private val konten: Konten)
 
     @PostMapping("/adressen/import")
     fun adressen(@AuthenticationPrincipal jwt: Jwt, @RequestParam gliederung: UUID, @RequestBody geojson: JsonNode): ImportErgebnis {
-        if (!konten.hatRolle(jwt.personId(), gliederung, Rolle.KOORDINATION, Rolle.KAMPAGNENLEITUNG)) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN)
-        }
+        // Adressen landen in einer gemeinsamen Tabelle, also auch hier nur die Gebietsverwaltung
+        konten.pruefen(jwt.personId(), gliederung, *Rolle.GEBIETE)
         return gebiete.adressenImportieren(geojson)
     }
 }

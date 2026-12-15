@@ -23,7 +23,6 @@ import java.util.UUID
 @RequestMapping("/api/plakate")
 class PlakatController(private val repo: PlakatRepository, private val konten: Konten, private val abhaengen: Abhaengen) {
 
-    private val duerfen = arrayOf(Rolle.MITGLIED, Rolle.KOORDINATION, Rolle.KAMPAGNENLEITUNG, Rolle.UNTERSTUETZER)
 
     @GetMapping("/motive")
     fun motive() = repo.motive()
@@ -61,6 +60,7 @@ class PlakatController(private val repo: PlakatRepository, private val konten: K
     @PostMapping
     fun setzen(@AuthenticationPrincipal jwt: Jwt, @RequestBody p: NeuesPlakat): Plakat {
         pruefen(jwt, p.gliederungId)
+        if (!koordinate(p.lat, p.lon)) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Koordinate ungültig")
         return repo.setzen(p, jwt.personId())
     }
 
@@ -85,11 +85,18 @@ class PlakatController(private val repo: PlakatRepository, private val konten: K
     fun verschieben(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody pos: Position): Plakat {
         val p = repo.finde(id) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
         pruefen(jwt, p.gliederungId)
+        if (!koordinate(pos.lat, pos.lon)) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Koordinate ungültig")
         repo.verschieben(id, pos.lat, pos.lon)
         return repo.finde(id)!!
     }
 
     private fun pruefen(jwt: Jwt, gliederung: UUID) {
-        if (!konten.hatRolle(jwt.personId(), gliederung, *duerfen)) throw ResponseStatusException(HttpStatus.FORBIDDEN)
+        konten.pruefen(jwt.personId(), gliederung, *DUERFEN)
+    }
+
+    private fun koordinate(lat: Double, lon: Double) = lat in -90.0..90.0 && lon in -180.0..180.0
+
+    companion object {
+        val DUERFEN = arrayOf(Rolle.MITGLIED, Rolle.KOORDINATION, Rolle.KAMPAGNENLEITUNG, Rolle.UNTERSTUETZER)
     }
 }

@@ -19,16 +19,23 @@ unter Mehr, Standard ist wie das System.
 
 Gebraucht wird JDK 21, Docker und Android Studio Ladybug (oder neuer).
 
+Passwörter stehen nicht im Repository. Vorher `.env.example` nach `.env` kopieren
+und jede Zeile mit einem eigenen Wert füllen, `.env` bleibt lokal:
+
 ```sh
+cp .env.example .env
 docker compose up -d
 cd backend
+set -a; . ../.env; set +a
 ./gradlew bootRun --args='--spring.profiles.active=demo'
 ```
 
 Das Profil `demo` spielt die Testdaten aus `db/demo` ein. Ohne Profil ist die
 Datenbank leer.
 
-Keycloak läuft auf http://localhost:8180, Admin-Konsole mit admin/admin.
+Keycloak läuft auf http://localhost:8180, Admin-Konsole mit `KC_ADMIN` und
+`KC_ADMIN_PASSWORT` aus der `.env`. Datenbank und Keycloak hören nur auf
+127.0.0.1.
 
 Die App spricht `localhost:8080` (Backend) und `localhost:8180` (Keycloak) an.
 Auf dem Emulator oder Handy also vorher:
@@ -46,7 +53,9 @@ Dann in `android/`:
 
 ## Testkonten
 
-Passwort ist überall `test`.
+Passwort ist bei allen fünf `TESTKONTO_PASSWORT` aus der `.env`, mindestens 12
+Zeichen. Keycloak liest es beim ersten Import des Realms, danach steht es in
+Keycloak selbst.
 
 | Konto  | Rolle                                                       |
 |--------|-------------------------------------------------------------|
@@ -82,8 +91,8 @@ Nur die Kartenkacheln von OpenFreeMap laden weiter aus dem Netz.
 | Helga Meier   | Koordination im Kreis                        | dazu Anliegen und Warnungen zu Standorten       |
 | Jana Krüger   | Kampagnenleitung Landesverband               | wie Helga, für ganz Berlin                      |
 | Lea Schulz    | Mitglied Karlshorst, Kandidierende Wahlkreis | „Heute im Wahlkreis“                            |
-| Sven Wolff    | Gebietsverwaltung                            | wie Gast, die Rolle hat im Backend keine Rechte |
-| Kai Lorenz    | Administration                               | wie Gast, die Rolle hat im Backend keine Rechte |
+| Sven Wolff    | Gebietsverwaltung                            | wie Gast, darf im Backend Stimmbezirke einspielen |
+| Kai Lorenz    | Administration                               | wie Gast, darf im Backend Stimmbezirke einspielen |
 | Gast          | ohne Konto                                   | öffentliche Termine, Eintragen ohne Konto       |
 
 Der Demo-Code liegt nur in `app/src/dev`. In `app/src/prod` steht an derselben
@@ -91,6 +100,32 @@ Stelle `Umgebung.demo()`, das `null` zurückgibt, deshalb wird für `prod` keine
 einzige Demo-Klasse kompiliert. Das prüfen `OhneDemoTest` (`testProdDebugUnitTest`)
 und in der CI ein Schritt, der die prod-APK nach `de/roterfuchs/wahlkampf/demo`
 durchsucht.
+
+## Sicherheit
+
+Rechte prüft jeder Controller über `Konten.pruefen`. Eine Rolle gilt in ihrer
+Gliederung und allem darunter. Die Gruppen stehen in `Rolle.kt`: `AKTIVE`
+(ab Unterstützer), `MITGLIEDER`, `LEITUNG` (Koordination, Kampagnenleitung) und
+`GEBIETE`. Was jemand nicht sehen darf, beantwortet das Backend mit 404, damit
+sich fremde IDs nicht durchprobieren lassen. `RechteTest` fragt jede Regel
+einmal über HTTP an.
+
+- Tokens müssen von Keycloak kommen und `wahlkampf-api` als Audience haben.
+- Konto löschen in der App löscht auch das Keycloak-Konto, über den Client
+  `wahlkampf-backend` (`KEYCLOAK_URL`, `KEYCLOAK_BACKEND_SECRET`). Fehlt das,
+  bleibt das Keycloak-Konto stehen und das Backend schreibt eine Warnung.
+- Alles unter `/api/oeffentlich` ist je IP gedrosselt: 60 Anfragen pro Minute,
+  5 Anmeldungen pro 10 Minuten. Hinter einem Reverse Proxy
+  `server.forward-headers-strategy=native` setzen, sonst teilen sich alle eine IP.
+- Gäste können sich nur für öffentliche, kommende Schichten eintragen. Der
+  Bestätigungslink geht per Mail, wenn `spring.mail.*` und `MAIL_VON` gesetzt
+  sind. Sonst steht er nur im Profil `demo` im Log.
+- Die App speichert Anmeldung und Visitenkarte mit einem Schlüssel aus dem
+  Android Keystore, die Datenbank mit SQLCipher. Backup und Umzug aufs neue
+  Handy sind aus.
+- Klartext-HTTP gibt es nur im Debug-Build für `localhost`. Ein Release-Build
+  braucht https-Adressen:
+  `./gradlew :app:assembleProdRelease -PapiUrl=https://... -Pissuer=https://.../realms/wahlkampf`
 
 ## Tests
 

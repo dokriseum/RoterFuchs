@@ -2,12 +2,8 @@ package de.roterfuchs.wahlkampf.kontakte
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -65,27 +61,24 @@ fun VisitenkarteInhalt(
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Text("So sieht dein Gegenüber die Karte", style = MaterialTheme.typography.bodySmall, color = f.text2)
             Spacer(Modifier.height(8.dp))
-            // Vorschau als ruhige Karte, Rot nur als schmaler Streifen links
+            // Vorschau als ruhige Karte mit dünnem Rahmen
             val form = RoundedCornerShape(Ecken.gross)
-            Row(
+            Column(
                 Modifier
                     .fillMaxWidth()
                     .clip(form)
                     .background(f.flaeche)
                     .border(1.dp, f.linie, form)
-                    .height(IntrinsicSize.Min),
+                    .padding(16.dp),
             ) {
-                Box(Modifier.width(4.dp).fillMaxHeight().background(f.rot))
-                Column(Modifier.padding(16.dp)) {
-                    Text(karte.name, style = MaterialTheme.typography.headlineSmall, color = f.text)
-                    listOfNotNull(karte.sichtbar(Feld.FUNKTION), karte.sichtbar(Feld.GLIEDERUNG)).joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, color = f.text)
-                    }
-                    listOfNotNull(karte.sichtbar(Feld.EMAIL), karte.sichtbar(Feld.TELEFON), karte.sichtbar(Feld.THEMEN)?.let { "Themen: $it" })
-                        .joinToString(" · ")
-                        .takeIf { it.isNotEmpty() }
-                        ?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = f.text2, modifier = Modifier.padding(top = 4.dp)) }
+                Text(karte.name, style = MaterialTheme.typography.headlineSmall, color = f.text)
+                listOfNotNull(karte.sichtbar(Feld.FUNKTION), karte.sichtbar(Feld.GLIEDERUNG)).joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = f.text)
                 }
+                listOfNotNull(karte.sichtbar(Feld.EMAIL), karte.sichtbar(Feld.TELEFON), karte.sichtbar(Feld.THEMEN)?.let { "Themen: $it" })
+                    .joinToString(" · ")
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = f.text2, modifier = Modifier.padding(top = 4.dp)) }
             }
             Spacer(Modifier.height(24.dp))
             Text("Was andere sehen dürfen", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = f.text)

@@ -21,6 +21,7 @@ class KontoDaten(
     private val konten: Konten,
     private val auskuenfte: List<Auskunft>,
     private val events: ApplicationEventPublisher,
+    private val keycloak: KeycloakKonten,
 ) {
 
     fun export(person: UUID): Map<String, Any?> {
@@ -38,11 +39,12 @@ class KontoDaten(
     }
 
     /**
-     * Löscht hier und schickt ein Event, den Rest räumen die Module selbst ab.
-     * TODO Konto in Keycloak bleibt bestehen
+     * Erst Keycloak, dann hier, dann ein Event, den Rest räumen die Module selbst ab.
+     * Klappt Keycloak nicht, bleibt alles stehen und man kann es nochmal versuchen.
      */
     @Transactional
     fun loeschen(person: UUID) {
+        keycloak.loeschen(person)
         jdbc.sql("delete from konto.person where id = :id").param("id", person).update()
         events.publishEvent(KontoGeloescht(person))
     }

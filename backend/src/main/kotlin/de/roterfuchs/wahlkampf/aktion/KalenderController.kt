@@ -19,11 +19,11 @@ import java.util.UUID
 private val TEXT_CALENDAR = MediaType("text", "calendar", Charsets.UTF_8)
 
 @RestController
-class KalenderController(private val repo: AktionRepository, private val jdbc: JdbcClient) {
+class KalenderController(private val repo: AktionRepository, private val zugriff: AktionZugriff, private val jdbc: JdbcClient) {
 
     @GetMapping("/api/aktionen/{id}/kalender.ics")
-    fun eine(@PathVariable id: UUID): ResponseEntity<String> {
-        val a = repo.finde(id) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+    fun eine(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): ResponseEntity<String> {
+        val a = zugriff.sichtbar(id, jwt.personId())
         return ResponseEntity.ok().contentType(TEXT_CALENDAR).body(ICal.kalender(a.titel, listOf(a)))
     }
 

@@ -3,6 +3,7 @@ package de.roterfuchs.wahlkampf.aktion
 import de.roterfuchs.wahlkampf.konto.Konten
 import de.roterfuchs.wahlkampf.konto.Rolle
 import de.roterfuchs.wahlkampf.konto.personId
+import de.roterfuchs.wahlkampf.ungueltig
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -92,9 +93,9 @@ class SpontanController(private val spontan: Spontanaktionen, private val repo: 
     @ResponseStatus(HttpStatus.CREATED)
     fun starten(@AuthenticationPrincipal jwt: Jwt, @RequestBody s: Spontanaktion): Aktion {
         // Unterstützende dürfen mitmachen, aber nichts starten
-        if (!konten.hatRolle(jwt.personId(), s.gliederungId, Rolle.MITGLIED, Rolle.KOORDINATION, Rolle.KAMPAGNENLEITUNG)) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN)
-        }
+        konten.pruefen(jwt.personId(), s.gliederungId, *Rolle.MITGLIEDER)
+        if (!s.ort.gueltig()) ungueltig("Koordinate ungültig")
+        if ((s.ortText?.length ?: 0) > 200) ungueltig("Ort zu lang")
         if (s.typ == AktionsTyp.VERANSTALTUNG) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Veranstaltung ist nicht spontan")
         val id = spontan.starten(s, jwt.personId())
         return repo.finde(id, jwt.personId())!!

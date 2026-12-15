@@ -1,12 +1,13 @@
+# Passwörter kommen aus .env, Vorlage in .env.example. Ohne .env startet nichts.
 services:
   db:
     image: postgis/postgis:17-3.5
     environment:
       POSTGRES_DB: wahlkampf
       POSTGRES_USER: wahlkampf
-      POSTGRES_PASSWORD: wahlkampf
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt in .env}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
 
@@ -14,12 +15,14 @@ services:
     image: quay.io/keycloak/keycloak:26.0.7
     command: start-dev --import-realm --http-port 8180
     environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN:?KC_ADMIN fehlt in .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORT:?KC_ADMIN_PASSWORT fehlt in .env}
+      KEYCLOAK_BACKEND_SECRET: ${KEYCLOAK_BACKEND_SECRET:?KEYCLOAK_BACKEND_SECRET fehlt in .env}
+      TESTKONTO_PASSWORT: ${TESTKONTO_PASSWORT:?TESTKONTO_PASSWORT fehlt in .env}
     ports:
-      - "8180:8180"
+      - "127.0.0.1:8180:8180"
     volumes:
-      - ./keycloak:/opt/keycloak/data/import
+      - ./keycloak:/opt/keycloak/data/import:ro
 
 volumes:
   pgdata:

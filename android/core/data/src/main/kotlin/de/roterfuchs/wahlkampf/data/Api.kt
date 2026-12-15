@@ -34,7 +34,10 @@ class Api(private val sitzung: Sitzung, abfangen: List<Interceptor> = emptyList(
             requestTimeoutMillis = 15_000
             connectTimeoutMillis = 5_000
         }
-        install(Logging) { level = if (BuildConfig.DEBUG) LogLevel.INFO else LogLevel.NONE }
+        install(Logging) {
+            level = if (BuildConfig.DEBUG) LogLevel.INFO else LogLevel.NONE
+            sanitizeHeader { it == HttpHeaders.Authorization }
+        }
         defaultRequest {
             url(BuildConfig.API_URL + "/")
             contentType(ContentType.Application.Json)

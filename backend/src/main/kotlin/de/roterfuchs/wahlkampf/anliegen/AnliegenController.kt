@@ -3,6 +3,8 @@ package de.roterfuchs.wahlkampf.anliegen
 import de.roterfuchs.wahlkampf.konto.Konten
 import de.roterfuchs.wahlkampf.konto.Rolle
 import de.roterfuchs.wahlkampf.konto.personId
+import de.roterfuchs.wahlkampf.laengerAls
+import de.roterfuchs.wahlkampf.ungueltig
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
@@ -24,25 +26,45 @@ class AnliegenController(private val s: AnliegenService, private val konten: Kon
     @PostMapping("/api/anliegen")
     @ResponseStatus(HttpStatus.CREATED)
     fun aufnehmen(@AuthenticationPrincipal jwt: Jwt, @RequestBody n: NeuesAnliegen): Anliegen {
-        if (n.text.isBlank()) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Text fehlt")
+        konten.pruefen(jwt.personId(), n.gliederungId, *Rolle.AKTIVE)
+        if (n.text.isBlank()) ungueltig("Text fehlt")
+        if (n.text.laengerAls(4000) || n.thema.laengerAls(60) || n.quelle.laengerAls(30)) ungueltig("Text zu lang")
+        n.kontakt?.let { k ->
+            if (k.vorname.isBlank() || k.vorname.laengerAls(60) || k.kontakt.trim().length < 5 || k.kontakt.laengerAls(120)) {
+                ungueltig("Kontakt ungültig")
+            }
+            if (k.weg.laengerAls(10) || k.sprache.laengerAls(5) || k.einwilligungText.laengerAls(1000)) ungueltig("Kontakt ungültig")
+        }
         return s.aufnehmen(n, jwt.personId()).copy(token = null)
     }
 
     @GetMapping("/api/anliegen")
     fun liste(@AuthenticationPrincipal jwt: Jwt, @RequestParam gliederung: UUID): List<Anliegen> {
-        if (!konten.hatRolle(jwt.personId(), gliederung, Rolle.KOORDINATION, Rolle.KAMPAGNENLEITUNG)) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN)
-        }
+        konten.pruefen(jwt.personId(), gliederung, *Rolle.LEITUNG)
         return s.liste(konten.gliederungenMitUnterbau(listOf(gliederung))).map { it.copy(token = null) }
     }
 
-    // TODO Berechtigung, jeder mit Konto kann jedes Anliegen lesen
+    /** lesen darf die Koordination und wer es selbst aufgenommen hat */
     @GetMapping("/api/anliegen/{id}")
-    fun eins(@PathVariable id: UUID) = s.finde(id)?.copy(token = null) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+    fun eins(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): Anliegen {
+        lesbar(jwt, id)
+        return s.finde(id)?.copy(token = null) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+    }
+
+    private fun lesbar(jwt: Jwt, id: UUID) {
+        val (gliederung, von) = s.herkunft(id) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        if (von != jwt.personId()) konten.pruefen(jwt.personId(), gliederung, *Rolle.LEITUNG)
+    }
+
+    private fun bearbeitbar(jwt: Jwt, id: UUID) {
+        val (gliederung, _) = s.herkunft(id) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        konten.pruefen(jwt.personId(), gliederung, *Rolle.LEITUNG)
+    }
 
     /** H3: wer kommt für dieses Anliegen in Frage */
     @GetMapping("/api/anliegen/{id}/stellen")
-    fun stellen(@PathVariable id: UUID): List<Zustaendig> {
+    fun stellen(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): List<Zustaendig> {
+        bearbeitbar(jwt, id)
         val a = s.finde(id) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
         val abteilung = konten.gliederung(s.gliederung(id))
         val kreis = abteilung?.parentId?.let { konten.gliederung(it) }
@@ -56,13 +78,18 @@ class AnliegenController(private val s: AnliegenService, private val konten: Kon
     }
 
     @PostMapping("/api/anliegen/{id}/weiterleiten")
-    fun weiterleiten(@PathVariable id: UUID, @RequestBody an: Zustaendig) =
-        s.weiterleiten(id, an)?.copy(token = null) ?: throw ResponseStatusException(HttpStatus.CONFLICT, "schon beantwortet")
+    fun weiterleiten(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody an: Zustaendig): Anliegen {
+        bearbeitbar(jwt, id)
+        if (an.name.laengerAls(120) || an.beschreibung.laengerAls(200)) ungueltig("Text zu lang")
+        return s.weiterleiten(id, an)?.copy(token = null) ?: throw ResponseStatusException(HttpStatus.CONFLICT, "schon beantwortet")
+    }
 
-    // TODO Berechtigung
     @PatchMapping("/api/anliegen/{id}/status")
-    fun status(@PathVariable id: UUID, @RequestBody neu: StatusAenderung) =
-        s.status(id, neu)?.copy(token = null) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+    fun status(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody neu: StatusAenderung): Anliegen {
+        bearbeitbar(jwt, id)
+        if (neu.text.laengerAls(2000)) ungueltig("Text zu lang")
+        return s.status(id, neu)?.copy(token = null) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+    }
 
     /** H4: Statusseite für die Person, nur mit dem Link aus der Nachricht */
     @GetMapping("/api/oeffentlich/anliegen/{token}")

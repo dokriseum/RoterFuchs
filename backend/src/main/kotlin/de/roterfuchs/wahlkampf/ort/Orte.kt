@@ -121,17 +121,26 @@ class OrtController(private val orte: Orte, private val konten: Konten) {
     @PostMapping("/api/orte/bewertungen")
     @ResponseStatus(HttpStatus.CREATED)
     fun bewerten(@AuthenticationPrincipal jwt: Jwt, @RequestBody b: Bewertung) {
-        if (b.sterne !in 1..5 || b.name.isBlank()) throw ResponseStatusException(HttpStatus.BAD_REQUEST)
+        konten.pruefen(jwt.personId(), b.gliederungId, *Rolle.AKTIVE)
+        if (b.sterne !in 1..5 || b.name.isBlank() || b.name.length > 120) throw ResponseStatusException(HttpStatus.BAD_REQUEST)
+        if (b.lat !in -90.0..90.0 || b.lon !in -180.0..180.0) throw ResponseStatusException(HttpStatus.BAD_REQUEST)
         orte.bewerten(b, jwt.personId())
     }
 
     @GetMapping("/api/orte")
-    fun beste(@RequestParam gliederung: UUID, @RequestParam typ: OrtTyp, @RequestParam(required = false) zeit: Tageszeit?) =
-        orte.beste(konten.gliederungenMitUnterbau(listOf(gliederung)), typ, zeit)
+    fun beste(
+        @AuthenticationPrincipal jwt: Jwt,
+        @RequestParam gliederung: UUID,
+        @RequestParam typ: OrtTyp,
+        @RequestParam(required = false) zeit: Tageszeit?,
+    ): List<Ort> {
+        konten.pruefen(jwt.personId(), gliederung, *Rolle.AKTIVE)
+        return orte.beste(konten.gliederungenMitUnterbau(listOf(gliederung)), typ, zeit)
+    }
 
     @GetMapping("/api/orte/warnungen")
     fun warnungen(@AuthenticationPrincipal jwt: Jwt, @RequestParam gliederung: UUID): Warnung? {
-        if (!konten.hatRolle(jwt.personId(), gliederung, Rolle.KOORDINATION, Rolle.KAMPAGNENLEITUNG)) return null
+        if (!konten.hatRolle(jwt.personId(), gliederung, *Rolle.LEITUNG)) return null
         return orte.warnungen(konten.gliederungenMitUnterbau(listOf(gliederung)))
     }
 }

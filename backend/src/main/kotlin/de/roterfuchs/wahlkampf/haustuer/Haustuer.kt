@@ -44,7 +44,8 @@ data class AnDerTuer(val ergebnis: Ergebnis, val antworten: Map<String, String> 
  * @param tueren je geöffnete Tür ein Eintrag, also genau [geoeffnet] Stück
  */
 data class Besuch(val klingeln: Int, val geoeffnet: Int, val tueren: List<AnDerTuer> = emptyList()) {
-    fun stimmt() = klingeln in 1..MAX_KLINGELN && geoeffnet in 0..klingeln && tueren.size == geoeffnet
+    fun stimmt() = klingeln in 1..MAX_KLINGELN && geoeffnet in 0..klingeln && tueren.size == geoeffnet &&
+        tueren.all { t -> t.antworten.size <= 20 && t.antworten.all { (f, a) -> f.length <= 40 && a.length <= 200 } }
 
     companion object {
         // größer ist in Lichtenberg auch kein Plattenbau-Eingang

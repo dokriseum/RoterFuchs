@@ -1,5 +1,7 @@
 package de.roterfuchs.wahlkampf.material
 
+import de.roterfuchs.wahlkampf.konto.Konten
+import de.roterfuchs.wahlkampf.konto.Rolle
 import de.roterfuchs.wahlkampf.konto.personId
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
@@ -33,10 +35,11 @@ data class Gegenstand(
 data class Ausleihen(val aktionId: UUID? = null, val anzahl: Int = 1, val bis: Instant? = null)
 
 @RestController
-class MaterialController(private val jdbc: JdbcClient) {
+class MaterialController(private val jdbc: JdbcClient, private val konten: Konten) {
 
     @GetMapping("/api/material")
-    fun liste(@RequestParam gliederung: UUID): List<Gegenstand> {
+    fun liste(@AuthenticationPrincipal jwt: Jwt, @RequestParam gliederung: UUID): List<Gegenstand> {
+        konten.pruefen(jwt.personId(), gliederung, *Rolle.AKTIVE)
         val offen = jdbc.sql(
             """
             select a.id, a.gegenstand_id, a.person_id, p.anzeigename, a.aktion_id, a.anzahl, a.bis
@@ -79,36 +82,45 @@ class MaterialController(private val jdbc: JdbcClient) {
             .list()
     }
 
+    /** nur, was aus dem Lager der eigenen Gliederungen kommt */
     @GetMapping("/api/aktionen/{id}/material")
-    fun zurAktion(@PathVariable id: UUID): List<Ausgeliehen> = jdbc.sql(
-        """
-        select a.id, a.person_id, g.name, a.aktion_id, a.anzahl, a.bis
-        from material.ausleihe a join material.gegenstand g on g.id = a.gegenstand_id
-        where a.aktion_id = :a and a.zurueck_am is null
-        """
-    )
-        .param("a", id)
-        // hier ist name der Gegenstand, nicht die Person
-        .query { rs, _ ->
-            Ausgeliehen(
-                rs.getObject("id", UUID::class.java),
-                rs.getObject("person_id", UUID::class.java),
-                rs.getString("name"),
-                rs.getObject("aktion_id", UUID::class.java),
-                rs.getInt("anzahl"),
-                rs.getTimestamp("bis")?.toInstant(),
-            )
-        }
-        .list()
+    fun zurAktion(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): List<Ausgeliehen> {
+        val p = jwt.personId()
+        val erlaubt = mutableMapOf<UUID, Boolean>()
+        return jdbc.sql(
+            """
+            select a.id, a.person_id, g.name, g.gliederung_id, a.aktion_id, a.anzahl, a.bis
+            from material.ausleihe a join material.gegenstand g on g.id = a.gegenstand_id
+            where a.aktion_id = :a and a.zurueck_am is null
+            """
+        )
+            .param("a", id)
+            // hier ist name der Gegenstand, nicht die Person
+            .query { rs, _ ->
+                rs.getObject("gliederung_id", UUID::class.java) to Ausgeliehen(
+                    rs.getObject("id", UUID::class.java),
+                    rs.getObject("person_id", UUID::class.java),
+                    rs.getString("name"),
+                    rs.getObject("aktion_id", UUID::class.java),
+                    rs.getInt("anzahl"),
+                    rs.getTimestamp("bis")?.toInstant(),
+                )
+            }
+            .list()
+            .filter { (g, _) -> erlaubt.getOrPut(g) { konten.hatRolle(p, g, *Rolle.AKTIVE) } }
+            .map { it.second }
+    }
 
     @PostMapping("/api/material/{id}/ausleihen")
     @Transactional
     fun ausleihen(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody a: Ausleihen) {
-        val (art, anzahl) = jdbc.sql("select art, anzahl from material.gegenstand where id = :id for update")
+        if (a.anzahl !in 1..MAX_AUF_EINMAL) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Anzahl 1 bis $MAX_AUF_EINMAL")
+        val (art, anzahl, gliederung) = jdbc.sql("select art, anzahl, gliederung_id from material.gegenstand where id = :id for update")
             .param("id", id)
-            .query { rs, _ -> rs.getString(1) to rs.getInt(2) }
+            .query { rs, _ -> Triple(rs.getString(1), rs.getInt(2), rs.getObject(3, UUID::class.java)) }
             .optional()
             .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND) }
+        konten.pruefen(jwt.personId(), gliederung, *Rolle.AKTIVE)
         if (art == "VERBRAUCH") {
             // Flyer gibt man nicht zurück, also direkt vom Bestand abziehen
             jdbc.sql("update material.gegenstand set anzahl = greatest(anzahl - :n, 0) where id = :id")
@@ -130,7 +142,17 @@ class MaterialController(private val jdbc: JdbcClient) {
 
     @PostMapping("/api/material/ausleihe/{id}/zurueck")
     fun zurueck(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID) {
-        // jeder darf zurückbuchen, kommt im Lager ja auch vor
+        // jede aus der Gliederung darf zurückbuchen, kommt im Lager ja auch vor
+        val g = jdbc.sql(
+            "select g.gliederung_id from material.ausleihe a join material.gegenstand g on g.id = a.gegenstand_id where a.id = :id"
+        )
+            .param("id", id)
+            .query(UUID::class.java)
+            .optional()
+            .orElse(null)
+        konten.pruefen(jwt.personId(), g, *Rolle.AKTIVE)
         jdbc.sql("update material.ausleihe set zurueck_am = now() where id = :id and zurueck_am is null").param("id", id).update()
     }
 }
+
+private const val MAX_AUF_EINMAL = 10_000

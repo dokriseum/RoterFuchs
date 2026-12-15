@@ -68,6 +68,29 @@ class Haustueren(private val jdbc: JdbcClient, private val mapper: ObjectMapper,
         .query(String::class.java)
         .list()
 
+    /** für die Rechte: Gliederung der Route und wer eingeteilt ist */
+    fun zuordnung(route: UUID): Pair<UUID, Set<UUID>>? {
+        val g = jdbc.sql("select gliederung_id from haustuer.route where id = :r")
+            .param("r", route)
+            .query(UUID::class.java)
+            .optional()
+            .orElse(null) ?: return null
+        val team = jdbc.sql("select person_id from haustuer.route_person where route_id = :r").param("r", route).query(UUID::class.java).set()
+        return g to team
+    }
+
+    fun routeDerTuer(tuer: UUID): UUID? = jdbc.sql("select route_id from haustuer.tuer where id = :t")
+        .param("t", tuer)
+        .query(UUID::class.java)
+        .optional()
+        .orElse(null)
+
+    fun gliederungDerKampagne(kampagne: UUID): UUID? = jdbc.sql("select gliederung_id from haustuer.kampagne where id = :k")
+        .param("k", kampagne)
+        .query(UUID::class.java)
+        .optional()
+        .orElse(null)
+
     fun route(id: UUID): Route? {
         val kopf = jdbc.sql("select id, name, kampagne_id from haustuer.route where id = :id")
             .param("id", id)

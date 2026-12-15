@@ -11,10 +11,22 @@ android {
 
     defaultConfig {
         minSdk = 33
-        // Emulator: adb reverse tcp:8080 tcp:8080 und tcp:8180 tcp:8180, dann passt localhost
-        buildConfigField("String", "API_URL", "\"http://localhost:8080\"")
-        buildConfigField("String", "ISSUER", "\"http://localhost:8180/realms/wahlkampf\"")
         buildConfigField("String", "CLIENT_ID", "\"wahlkampf-app\"")
+    }
+    buildTypes {
+        debug {
+            // Emulator: adb reverse tcp:8080 tcp:8080 und tcp:8180 tcp:8180, dann passt localhost
+            buildConfigField("String", "API_URL", "\"http://localhost:8080\"")
+            buildConfigField("String", "ISSUER", "\"http://localhost:8180/realms/wahlkampf\"")
+        }
+        release {
+            // ./gradlew assembleProdRelease -PapiUrl=https://... -Pissuer=https://.../realms/wahlkampf
+            val api = providers.gradleProperty("apiUrl").getOrElse("https://api.wahlkampf.invalid")
+            val issuer = providers.gradleProperty("issuer").getOrElse("https://login.wahlkampf.invalid/realms/wahlkampf")
+            require(api.startsWith("https://") && issuer.startsWith("https://")) { "Release nur mit https" }
+            buildConfigField("String", "API_URL", "\"$api\"")
+            buildConfigField("String", "ISSUER", "\"$issuer\"")
+        }
     }
     buildFeatures {
         buildConfig = true

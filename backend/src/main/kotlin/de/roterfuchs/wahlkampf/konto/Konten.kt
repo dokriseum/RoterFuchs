@@ -1,8 +1,10 @@
 package de.roterfuchs.wahlkampf.konto
 
+import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
+import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
 data class Gliederung(val id: UUID, val name: String, val typ: String, val parentId: UUID?)
@@ -67,6 +69,43 @@ class Konten(private val jdbc: JdbcClient) {
         .param("g", gliederungId)
         .param("p", personId)
         .param("rollen", rollen.map { it.name })
+        .query(Int::class.java)
+        .single() > 0
+
+    /** 404, wenn es die Sache nicht gibt, sonst 403 ohne passende Rolle */
+    fun pruefen(personId: UUID, gliederungId: UUID?, vararg rollen: Rolle) {
+        if (gliederungId == null) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        if (!hatRolle(personId, gliederungId, *rollen)) throw ResponseStatusException(HttpStatus.FORBIDDEN)
+    }
+
+    /**
+     * Wie [hatRolle], zählt aber auch Rollen darunter: die Kampagne hängt am Kreis,
+     * die Leute sind in den Abteilungen.
+     */
+    fun imBereich(personId: UUID, gliederungId: UUID, vararg rollen: Rolle): Boolean =
+        hatRolle(personId, gliederungId, *rollen) || jdbc.sql(
+            """
+            with recursive unten as (
+                select id from konto.gliederung where id = :g
+                union
+                select g.id from konto.gliederung g join unten u on g.parent_id = u.id
+            )
+            select count(*) from konto.rolle r
+            where r.person_id = :p and r.gliederung_id in (select id from unten) and r.rolle in (:rollen)
+            """
+        )
+            .param("g", gliederungId)
+            .param("p", personId)
+            .param("rollen", rollen.map { it.name })
+            .query(Int::class.java)
+            .single() > 0
+
+    /** für parteiweite Termine: irgendwo Mitglied reicht */
+    fun istMitglied(personId: UUID): Boolean = jdbc.sql(
+        "select count(*) from konto.rolle where person_id = :p and rolle in (:rollen)"
+    )
+        .param("p", personId)
+        .param("rollen", Rolle.MITGLIEDER.map { it.name })
         .query(Int::class.java)
         .single() > 0
 

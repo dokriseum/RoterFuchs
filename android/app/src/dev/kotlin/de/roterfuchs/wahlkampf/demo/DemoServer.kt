@@ -112,7 +112,7 @@ class DemoServer(private val daten: DemoDaten = DemoDaten()) {
                 "anliegen" -> anliegen(a, p.drop(1), ich)
                 "material" -> material(a, p.drop(1), ich)
                 "nachrichten" -> nachrichten(a, p.drop(1), ich)
-                "benachrichtigung" -> reichweite()
+                "benachrichtigung" -> if (mitglied(ich, a.p("gliederung") ?: OV)) reichweite() else fehler(403, "Nur für Mitglieder")
                 "einstellungen" -> einstellung(a, ich)
                 "orte" -> orte(a, p.drop(1), ich)
                 "einladungen" -> if (mitglied(ich, a.p("gliederung") ?: OV)) einladung() else fehler(403, "Nur für Mitglieder")
@@ -291,8 +291,10 @@ class DemoServer(private val daten: DemoDaten = DemoDaten()) {
             "motive" -> return ok(daten.motive)
             "abhaengen" -> return abhaengen(a)
             "uebersicht" -> return uebersicht()
-            "export.csv" -> return Antwort(200, csv(), "text/csv")
-            "export.geojson" -> return Antwort(200, geojson(), "application/geo+json")
+            "export.csv", "export.geojson" -> {
+                if (!leitung(ich, a.p("gliederung") ?: OV)) return fehler(403, "Nur Koordination und Kampagnenleitung")
+                return if (p.first() == "export.csv") Antwort(200, csv(), "text/csv") else Antwort(200, geojson(), "application/geo+json")
+            }
         }
         val id = p.first()
         val alt = daten.plakate.first { it.id == id }

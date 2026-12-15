@@ -1,7 +1,9 @@
 package de.roterfuchs.wahlkampf.aktion
 
 import de.roterfuchs.wahlkampf.konto.Konten
+import de.roterfuchs.wahlkampf.konto.Rolle
 import de.roterfuchs.wahlkampf.konto.personId
+import de.roterfuchs.wahlkampf.ungueltig
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -30,11 +32,16 @@ data class Nachbereitung(
 data class AuswertungZeile(val typ: AktionsTyp, val aktionen: Int, val teilnehmende: Int, val flyer: Int, val plakate: Int, val gespraeche: Int)
 
 @RestController
-class NachbereitungController(private val jdbc: JdbcClient, private val repo: AktionRepository, private val konten: Konten) {
+class NachbereitungController(private val jdbc: JdbcClient, private val zugriff: AktionZugriff, private val konten: Konten) {
 
     /** gibt es noch keine, schlagen wir Werte aus Anmeldungen und Strichliste vor */
     @GetMapping("/api/aktionen/{id}/nachbereitung")
-    fun lesen(@PathVariable id: UUID): Nachbereitung = jdbc.sql(
+    fun lesen(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): Nachbereitung {
+        zugriff.mitwirkend(id, jwt.personId())
+        return gespeichert(id)
+    }
+
+    private fun gespeichert(id: UUID): Nachbereitung = jdbc.sql(
         "select teilnehmende, flyer, plakate, gespraeche, freitext, fotos, am from aktion.nachbereitung where aktion_id = :id"
     )
         .param("id", id)
@@ -54,10 +61,11 @@ class NachbereitungController(private val jdbc: JdbcClient, private val repo: Ak
         .query { rs, _ -> Nachbereitung(teilnehmende = rs.getInt(1), flyer = rs.getInt(2), gespraeche = rs.getInt(3)) }
         .single()
 
-    // TODO prüfen ob die Person bei der Aktion dabei war
     @PutMapping("/api/aktionen/{id}/nachbereitung")
     fun speichern(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody n: Nachbereitung): Nachbereitung {
-        val a = repo.finde(id) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        val a = zugriff.verantwortlich(id, jwt.personId())
+        if (listOf(n.teilnehmende, n.flyer, n.plakate, n.gespraeche, n.fotos).any { it !in 0..100_000 }) ungueltig("Zahl ungültig")
+        if ((n.freitext?.length ?: 0) > 2000) ungueltig("Freitext höchstens 2000 Zeichen")
         if (a.ende.isAfter(Instant.now())) throw ResponseStatusException(HttpStatus.CONFLICT, "Aktion läuft noch")
         jdbc.sql(
             """
@@ -77,11 +85,16 @@ class NachbereitungController(private val jdbc: JdbcClient, private val repo: Ak
             .param("fo", n.fotos)
             .param("von", jwt.personId())
             .update()
-        return lesen(id)
+        return gespeichert(id)
     }
 
     @GetMapping("/api/aktionen/auswertung")
-    fun auswertung(@RequestParam gliederung: UUID, @RequestParam(required = false) ab: LocalDate?): List<AuswertungZeile> {
+    fun auswertung(
+        @AuthenticationPrincipal jwt: Jwt,
+        @RequestParam gliederung: UUID,
+        @RequestParam(required = false) ab: LocalDate?,
+    ): List<AuswertungZeile> {
+        konten.pruefen(jwt.personId(), gliederung, *Rolle.LEITUNG)
         val g = konten.gliederungenMitUnterbau(listOf(gliederung))
         if (g.isEmpty()) return emptyList()
         return jdbc.sql(

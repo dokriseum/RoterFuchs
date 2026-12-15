@@ -1,5 +1,7 @@
 package de.roterfuchs.wahlkampf.benachrichtigung
 
+import de.roterfuchs.wahlkampf.konto.Konten
+import de.roterfuchs.wahlkampf.konto.Rolle
 import de.roterfuchs.wahlkampf.konto.personId
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
@@ -14,7 +16,7 @@ import java.util.UUID
 
 // Echtes Push (FCM/APNs) kommt später, bis dahin fragt die App alle 15 Minuten nach
 @RestController
-class BenachrichtigungController(private val b: Benachrichtigungen) {
+class BenachrichtigungController(private val b: Benachrichtigungen, private val konten: Konten) {
 
     @GetMapping("/api/nachrichten")
     fun neue(@AuthenticationPrincipal jwt: Jwt) = b.neue(jwt.personId())
@@ -29,6 +31,14 @@ class BenachrichtigungController(private val b: Benachrichtigungen) {
     fun speichern(@AuthenticationPrincipal jwt: Jwt, @RequestBody e: Einstellung) = b.speichern(jwt.personId(), e)
 
     @GetMapping("/api/benachrichtigung/reichweite")
-    fun reichweite(@RequestParam gliederung: UUID, @RequestParam lat: Double, @RequestParam lon: Double) =
-        b.reichweite(gliederung, lat, lon)
+    fun reichweite(
+        @AuthenticationPrincipal jwt: Jwt,
+        @RequestParam gliederung: UUID,
+        @RequestParam lat: Double,
+        @RequestParam lon: Double,
+    ): Reichweite {
+        // dieselben, die eine Spontanaktion starten dürfen. Sonst lässt sich abfragen, wie viele wo wohnen.
+        konten.pruefen(jwt.personId(), gliederung, *Rolle.MITGLIEDER)
+        return b.reichweite(gliederung, lat, lon)
+    }
 }

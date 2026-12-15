@@ -1,7 +1,7 @@
 {
   "realm": "wahlkampf",
   "enabled": true,
-  "sslRequired": "none",
+  "sslRequired": "external",
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,
   "accessTokenLifespan": 900,
@@ -19,17 +19,41 @@
       "enabled": true,
       "publicClient": true,
       "standardFlowEnabled": true,
-      "directAccessGrantsEnabled": true,
+      "directAccessGrantsEnabled": false,
       "redirectUris": [
         "de.roterfuchs.wahlkampf:/oauth2redirect"
       ],
-      "webOrigins": [
-        "*"
-      ],
+      "webOrigins": [],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "de.roterfuchs.wahlkampf:/logout"
-      }
+      },
+      "implicitFlowEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "audience wahlkampf-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "wahlkampf-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "wahlkampf-backend",
+      "name": "Wahlkampf-Backend",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KEYCLOAK_BACKEND_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
     }
   ],
   "users": [
@@ -44,7 +68,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "test",
+          "value": "${TESTKONTO_PASSWORT}",
           "temporary": false
         }
       ]
@@ -60,7 +84,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "test",
+          "value": "${TESTKONTO_PASSWORT}",
           "temporary": false
         }
       ]
@@ -76,7 +100,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "test",
+          "value": "${TESTKONTO_PASSWORT}",
           "temporary": false
         }
       ]
@@ -92,7 +116,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "test",
+          "value": "${TESTKONTO_PASSWORT}",
           "temporary": false
         }
       ]
@@ -108,10 +132,27 @@
       "credentials": [
         {
           "type": "password",
-          "value": "test",
+          "value": "${TESTKONTO_PASSWORT}",
           "temporary": false
         }
       ]
+    },
+    {
+      "username": "service-account-wahlkampf-backend",
+      "enabled": true,
+      "serviceAccountClientId": "wahlkampf-backend",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users"
+        ]
+      }
     }
-  ]
+  ],
+  "bruteForceProtected": true,
+  "failureFactor": 10,
+  "permanentLockout": false,
+  "passwordPolicy": "length(12) and notUsername and notEmail and passwordHistory(3)",
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0
 }

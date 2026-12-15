@@ -1,9 +1,7 @@
 package de.roterfuchs.wahlkampf.aktion
 
-import de.roterfuchs.wahlkampf.konto.Konten
-import de.roterfuchs.wahlkampf.konto.Rolle
 import de.roterfuchs.wahlkampf.konto.personId
-import org.springframework.http.HttpStatus
+import de.roterfuchs.wahlkampf.ungueltig
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
@@ -13,7 +11,6 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.server.ResponseStatusException
 import java.time.LocalDate
 import java.util.UUID
 
@@ -27,10 +24,15 @@ data class Strichliste(val gespraeche: Int = 0, val flyer: Int = 0, val unterstu
 data class Striche(val gespraeche: Int = 0, val flyer: Int = 0, val unterstuetzende: Int = 0)
 
 @RestController
-class InfostandController(private val jdbc: JdbcClient, private val repo: AktionRepository, private val konten: Konten) {
+class InfostandController(private val jdbc: JdbcClient, private val zugriff: AktionZugriff) {
 
     @GetMapping("/api/aktionen/{id}/genehmigung")
-    fun genehmigung(@PathVariable id: UUID): Genehmigung? = jdbc.sql(
+    fun genehmigung(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): Genehmigung? {
+        zugriff.mitwirkend(id, jwt.personId())
+        return genehmigung(id)
+    }
+
+    private fun genehmigung(id: UUID): Genehmigung? = jdbc.sql(
         "select behoerde, aktenzeichen, status, bis from aktion.genehmigung where aktion_id = :id"
     )
         .param("id", id)
@@ -47,10 +49,8 @@ class InfostandController(private val jdbc: JdbcClient, private val repo: Aktion
 
     @PutMapping("/api/aktionen/{id}/genehmigung")
     fun genehmigungSetzen(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody g: Genehmigung): Genehmigung? {
-        val a = repo.finde(id) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        if (!konten.hatRolle(jwt.personId(), a.gliederungId, Rolle.KOORDINATION, Rolle.KAMPAGNENLEITUNG)) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN)
-        }
+        zugriff.leitend(id, jwt.personId())
+        if (g.behoerde.length > 200 || (g.aktenzeichen?.length ?: 0) > 100) ungueltig("Text zu lang")
         jdbc.sql(
             """
             insert into aktion.genehmigung (aktion_id, behoerde, aktenzeichen, status, bis) values (:id, :b, :az, :s, :bis)
@@ -68,7 +68,12 @@ class InfostandController(private val jdbc: JdbcClient, private val repo: Aktion
     }
 
     @GetMapping("/api/aktionen/{id}/strichliste")
-    fun strichliste(@PathVariable id: UUID): Strichliste = jdbc.sql(
+    fun strichliste(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): Strichliste {
+        zugriff.mitwirkend(id, jwt.personId())
+        return strichliste(id)
+    }
+
+    private fun strichliste(id: UUID): Strichliste = jdbc.sql(
         "select gespraeche, flyer, unterstuetzende from aktion.strichliste where aktion_id = :id"
     )
         .param("id", id)
@@ -77,7 +82,10 @@ class InfostandController(private val jdbc: JdbcClient, private val repo: Aktion
         .orElse(Strichliste())
 
     @PatchMapping("/api/aktionen/{id}/strichliste")
-    fun zaehlen(@PathVariable id: UUID, @RequestBody s: Striche): Strichliste {
+    fun zaehlen(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody s: Striche): Strichliste {
+        zugriff.mitwirkend(id, jwt.personId())
+        // offline gesammelt kommen schon mal ein paar Dutzend auf einmal, mehr nicht
+        if (listOf(s.gespraeche, s.flyer, s.unterstuetzende).any { it !in -MAX_STRICHE..MAX_STRICHE }) ungueltig("zu viele auf einmal")
         jdbc.sql(
             """
             insert into aktion.strichliste (aktion_id, gespraeche, flyer, unterstuetzende)
@@ -95,5 +103,9 @@ class InfostandController(private val jdbc: JdbcClient, private val repo: Aktion
             .param("u", s.unterstuetzende)
             .update()
         return strichliste(id)
+    }
+
+    companion object {
+        const val MAX_STRICHE = 500
     }
 }

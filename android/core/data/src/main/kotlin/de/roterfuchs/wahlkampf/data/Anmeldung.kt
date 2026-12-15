@@ -49,6 +49,6 @@ class Anmeldung(private val sitzung: Sitzung) {
     private suspend fun konfiguration(): AuthorizationServiceConfiguration = suspendCancellableCoroutine { k ->
         AuthorizationServiceConfiguration.fetchFromIssuer(Uri.parse(BuildConfig.ISSUER), { konfig, ex ->
             if (konfig != null) k.resume(konfig) else k.resumeWithException(ex ?: IllegalStateException())
-        }, HttpVerbindung)
+        }, verbindung)
     }
 }

@@ -1,3 +1,8 @@
 spring:
   flyway:
     locations: classpath:db/migration,classpath:db/demo
+
+logging:
+  level:
+    # ohne Mailserver steht der Bestätigungslink für Gäste nur hier
+    de.roterfuchs.wahlkampf.aktion.Bestaetigung: debug
