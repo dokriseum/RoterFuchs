@@ -83,15 +83,14 @@ cd android
 
 ## Release
 
-Ein Tag mit `v` vorne startet `.github/workflows/release.yml`:
+`.github/workflows/release.yml` baut bei jedem Push auf `master` ein
+Vorab-Release `v0.1.<Lauf>` mit APK und Backend-Jar, vorher laufen alle Tests.
+Wer eine feste Version will, pusht einen Tag:
 
 ```sh
-git tag v0.2.0
-git push origin v0.2.0
+git tag v1.0.0
+git push origin v1.0.0
 ```
-
-Der Workflow lässt die Tests laufen und hängt APK und Backend-Jar an ein
-GitHub-Release. Tags mit `v0.` werden als Vorabversion markiert.
 
 Ohne Keystore gibt es nur eine Debug-APK. Für eine signierte Release-APK unter
 Settings → Secrets → Actions anlegen: `KEYSTORE_BASE64` (`base64 -w0 release.jks`),

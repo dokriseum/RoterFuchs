@@ -1,32 +1,58 @@
 name: Release
 
-# git tag v0.2.0 && git push origin v0.2.0
+# Jeder Push auf master erzeugt ein Vorab-Release v0.1.<Lauf>.
+# Ein eigener Tag (z. B. v1.0.0) erzeugt ein normales Release mit dieser Version.
 on:
   push:
-    tags:
-      - "v*"
+    branches: [master]
+    tags: ["v*"]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
 
-      - name: Version aus dem Tag
+      - name: Version bestimmen
         run: |
-          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            version="${GITHUB_REF_NAME#v}"; vorab=false
+          else
+            version="0.1.$GITHUB_RUN_NUMBER"; vorab=true
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "VORAB=$vorab" >> "$GITHUB_ENV"
+
+      # Testcontainers 1.20 spricht Docker-API 1.32, aktuelle Docker-Versionen
+      # lehnen das ab. Bis Testcontainers aktualisiert ist, alte API wieder erlauben.
+      - name: Docker für alte Testcontainers
+        run: |
+          sudo mkdir -p /etc/systemd/system/docker.service.d
+          printf '[Service]\nEnvironment=DOCKER_MIN_API_VERSION=1.24\n' | sudo tee /etc/systemd/system/docker.service.d/min-api.conf
+          sudo systemctl daemon-reload
+          sudo systemctl restart docker
+          docker version --format 'Docker {{.Server.Version}}, API {{.Server.APIVersion}} (min {{.Server.MinAPIVersion}})'
 
       - name: Backend testen und bauen
         working-directory: backend
@@ -38,7 +64,7 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "KEYSTORE_DATEI=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
-      # ohne Keystore gibt es nur die Debug-APK, die lässt sich auch installieren
+      # ohne Keystore gibt es nur die Debug-APK
       - name: App testen und bauen
         working-directory: android
         env:
@@ -46,17 +72,30 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORT: ${{ secrets.KEY_PASSWORT }}
         run: |
-          if [ -n "$KEYSTORE_DATEI" ]; then ziel=assembleRelease; art=release; else ziel=assembleDebug; art=debug; fi
-          ./gradlew testDebugUnitTest verifyPaparazziDebug $ziel \
+          if [ -n "${KEYSTORE_DATEI:-}" ]; then art=release; else art=debug; fi
+          ./gradlew testDebugUnitTest verifyPaparazziDebug "assemble${art^}" \
             -PversionName="$VERSION" -PversionCode="$GITHUB_RUN_NUMBER"
           mkdir -p ../dist
-          cp app/build/outputs/apk/$art/app-$art.apk ../dist/wahlkampf-$VERSION-$art.apk
+          cp "app/build/outputs/apk/$art/app-$art.apk" "../dist/wahlkampf-$VERSION-$art.apk"
+          cp ../backend/build/libs/*-SNAPSHOT.jar "../dist/wahlkampf-backend-$VERSION.jar"
 
-      - name: Backend-Jar einsammeln
-        run: cp backend/build/libs/*-SNAPSHOT.jar dist/wahlkampf-backend-$VERSION.jar
-
-      - uses: softprops/action-gh-release@v2
+      - name: Testberichte bei Fehlern
+        if: failure()
+        uses: actions/upload-artifact@v6
         with:
+          name: testberichte
+          path: |
+            backend/build/reports/tests/
+            android/**/build/reports/tests/
+            android/**/build/paparazzi/failures/
+          if-no-files-found: ignore
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          name: v${{ env.VERSION }}
           files: dist/*
           generate_release_notes: true
-          prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
+          prerelease: ${{ env.VORAB }}
+          fail_on_unmatched_files: true
