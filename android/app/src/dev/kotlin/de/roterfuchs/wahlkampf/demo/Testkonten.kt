@@ -75,12 +75,12 @@ val testkonten = listOf(
     Testkonto(
         "sven", "5d4c3b2a-1f0e-4d9c-8b7a-6e5d4c3b2a06", "Sven Wolff",
         listOf(KV to "GEBIETSVERWALTUNG"),
-        "Gebietsverwaltung im Kreis, die Rolle hat im Backend noch keine Rechte",
+        "Gebietsverwaltung im Kreis, darf im Backend Stimmbezirke einspielen",
     ),
     Testkonto(
         "kai", "8a7b6c5d-4e3f-4a2b-9c1d-0e9f8a7b6c07", "Kai Lorenz",
         listOf(BUND to "ADMINISTRATION"),
-        "Administration, die Rolle hat im Backend noch keine Rechte",
+        "Administration, darf im Backend Stimmbezirke einspielen",
     ),
 )
 

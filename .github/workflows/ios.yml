@@ -1,0 +1,101 @@
+name: iOS
+
+# Baut beide iOS-Apps, lässt Unit- und UI-Tests laufen und prüft,
+# dass die App für den Store keinen Demo-Code enthält.
+on:
+  push:
+    branches: [master]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Xcode und Simulator
+        run: |
+          xcodebuild -version
+          # das erste verfügbare iPhone mit der neuesten iOS-Version
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          laufzeiten = sorted((k for k in d if "iOS" in k), key=lambda k: [int(x) for x in k.rsplit("iOS-", 1)[1].split("-")])
+          for k in reversed(laufzeiten):
+              iphones = [g for g in d[k] if g["name"].startswith("iPhone")]
+              if iphones:
+                  print(iphones[0]["udid"]); break
+          ')
+          echo "Simulator: $udid"
+          echo "ZIEL=platform=iOS Simulator,id=$udid" >> "$GITHUB_ENV"
+
+      - name: Projekt erzeugen
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Tests (Demo)
+        run: |
+          mkdir -p build
+          if ! xcodebuild test -project Wahlkampf.xcodeproj -scheme "Wahlkampf Demo" \
+            -destination "$ZIEL" -resultBundlePath build/Tests.xcresult \
+            CODE_SIGNING_ALLOWED=NO > build/test.log 2>&1; then
+            grep -E "error:|failed|✘" build/test.log | sort -u | head -80
+            tail -40 build/test.log
+            exit 1
+          fi
+          grep -E "✔|passed|Executed" build/test.log | tail -40
+
+      - name: App für den Store bauen (ohne Signatur)
+        run: |
+          if ! xcodebuild build -project Wahlkampf.xcodeproj -scheme Wahlkampf -configuration Release \
+            -sdk iphonesimulator -derivedDataPath build/prod CODE_SIGNING_ALLOWED=NO > build/prod.log 2>&1; then
+            grep -E "error:" build/prod.log | sort -u | head -80
+            tail -30 build/prod.log
+            exit 1
+          fi
+          tail -3 build/prod.log
+
+      - name: Kein Demo-Code im Store-Build
+        run: |
+          app=$(find build/prod/Build/Products -name "Wahlkampf.app" -maxdepth 3 | head -1)
+          echo "geprüft: $app"
+          if grep -r -a -l -E "DemoServer|DemoTransport|Testkonto|Offline-Demo" "$app"; then
+            echo "::error file=ios/project.yml::Die App für den Store enthält Demo-Code"
+            exit 1
+          fi
+          echo "Store-Build ist sauber"
+
+      - name: Bildschirmfotos aus den UI-Tests
+        if: always()
+        run: |
+          mkdir -p build/fotos
+          if [ -d build/Tests.xcresult ]; then
+            xcrun xcresulttool export attachments --path build/Tests.xcresult --output-path build/fotos || true
+          fi
+          ls build/fotos | head -50
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ios-ergebnisse
+          path: |
+            ios/build/fotos/
+            ios/build/*.log
+          if-no-files-found: ignore

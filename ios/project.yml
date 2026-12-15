@@ -1,0 +1,132 @@
+# Xcode-Projekt aus dieser Datei erzeugen: brew install xcodegen && xcodegen generate
+# Das .xcodeproj liegt nicht im Repo, es entsteht jedes Mal neu.
+name: Wahlkampf
+
+options:
+  bundleIdPrefix: de.roterfuchs
+  deploymentTarget:
+    iOS: "18.0"
+  developmentLanguage: de
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
+    CODE_SIGN_STYLE: Automatic
+
+# gleiche Einträge in beiden Apps
+infoGemeinsam: &infoGemeinsam
+  CFBundleDisplayName: $(ANZEIGENAME)
+  CFBundleDevelopmentRegion: de
+  CFBundleLocalizations: [de, en]
+  API_URL: $(API_URL)
+  ISSUER: $(ISSUER)
+  UILaunchScreen: {}
+  UIApplicationSceneManifest:
+    UIApplicationSupportsMultipleScenes: false
+  UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+  UISupportedInterfaceOrientations~ipad:
+    [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+  NSLocationWhenInUseUsageDescription: Für Plakate, Spontanaktionen und Anliegen. Nur solange die App offen ist, ohne Verlauf.
+  NSCalendarsWriteOnlyAccessUsageDescription: Damit du Aktionen in deinen Kalender eintragen kannst.
+  BGTaskSchedulerPermittedIdentifiers: [de.roterfuchs.wahlkampf.nachrichten]
+  UIBackgroundModes: [fetch]
+  ITSAppUsesNonExemptEncryption: false
+
+targets:
+  Wahlkampf:
+    type: application
+    platform: iOS
+    sources:
+      - Wahlkampf
+      - Umgebung/Prod
+    info:
+      path: Erzeugt/Wahlkampf-Info.plist
+      properties:
+        <<: *infoGemeinsam
+    settings:
+      base:
+        PRODUCT_NAME: Wahlkampf
+        PRODUCT_MODULE_NAME: Wahlkampf
+        PRODUCT_BUNDLE_IDENTIFIER: de.roterfuchs.wahlkampf
+        ANZEIGENAME: Wahlkampf
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # echte Adressen setzt, wer die App für den Store baut
+        API_URL: https://api.wahlkampf.invalid
+        ISSUER: https://login.wahlkampf.invalid/realms/wahlkampf
+
+  # Offline-Demo mit Testkonten. Eigene Bundle-ID, damit beide Apps nebeneinander laufen.
+  Wahlkampf Demo:
+    type: application
+    platform: iOS
+    sources:
+      - Wahlkampf
+      - Umgebung/Demo
+      - Demo
+    info:
+      path: Erzeugt/Demo-Info.plist
+      properties:
+        <<: *infoGemeinsam
+        # nur localhost, für Backend und Keycloak aus docker compose
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_NAME: Wahlkampf Demo
+        PRODUCT_MODULE_NAME: Wahlkampf
+        PRODUCT_BUNDLE_IDENTIFIER: de.roterfuchs.wahlkampf.dev
+        ANZEIGENAME: Wahlkampf Demo
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIconDemo
+        API_URL: http://localhost:8080
+        ISSUER: http://localhost:8180/realms/wahlkampf
+
+  WahlkampfTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: Wahlkampf Demo
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: de.roterfuchs.wahlkampf.tests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Wahlkampf Demo.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Wahlkampf Demo
+        BUNDLE_LOADER: $(TEST_HOST)
+
+  WahlkampfUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Wahlkampf Demo
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: de.roterfuchs.wahlkampf.uitests
+        TEST_TARGET_NAME: Wahlkampf Demo
+
+schemes:
+  Wahlkampf Demo:
+    build:
+      targets:
+        Wahlkampf Demo: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [WahlkampfTests, WahlkampfUITests]
+  Wahlkampf:
+    build:
+      targets:
+        Wahlkampf: all
+    run:
+      config: Debug
+    archive:
+      config: Release

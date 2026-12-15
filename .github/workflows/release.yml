@@ -6,7 +6,8 @@ on:
   push:
     branches: [master]
     tags: ["v*"]
-    paths-ignore: ["**.md"]
+    # iOS hat einen eigenen Workflow
+    paths-ignore: ["**.md", "ios/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
 
 # Actions sind auf Commits festgelegt, nicht auf Tags. Tags lassen sich umhängen.
