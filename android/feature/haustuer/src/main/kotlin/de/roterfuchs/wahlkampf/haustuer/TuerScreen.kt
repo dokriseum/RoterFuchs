@@ -159,11 +159,11 @@ fun HausInhalt(
         Kopfzeile(t.adresse, zurueck)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Text("Haus $nr von $von", style = MaterialTheme.typography.bodySmall, color = f.text2)
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             Text("Wer hat aufgemacht?", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = f.text)
             Spacer(Modifier.height(16.dp))
             Menge("Haushalte im Haus", "Klingeln am Schild zählen", klingeln, klingelnAendern, minimum = 1)
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             Menge("Davon aufgemacht", "0, wenn niemand da war", geoeffnet, geoeffnetAendern, maximum = klingeln)
             Spacer(Modifier.height(16.dp))
             Hinweis(
@@ -174,7 +174,7 @@ fun HausInhalt(
         Column(Modifier.navigationBarsPadding().padding(20.dp)) {
             HauptKnopf(if (geoeffnet == 0) "Speichern, niemand da" else "Weiter zu Tür 1 von $geoeffnet", weiter)
             Spacer(Modifier.height(4.dp))
-            TextKnopf("Haus überspringen", zurueck)
+            TextKnopf("Haus überspringen", zurueck, Modifier.fillMaxWidth())
         }
     }
 }
@@ -186,7 +186,7 @@ private fun Menge(titel: String, hilfe: String, wert: Int, aendern: (Int) -> Uni
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(f.flaeche)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -232,7 +232,7 @@ fun AnDerTuerInhalt(adresse: String, nr: Int, von: Int, zurueck: () -> Unit, wae
         Kopfzeile(adresse, zurueck)
         Column(Modifier.weight(1f).padding(horizontal = 20.dp)) {
             Text("Tür $nr von $von", style = MaterialTheme.typography.bodySmall, color = f.text2)
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             Text("Was ist passiert?", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = f.text)
             Spacer(Modifier.height(16.dp))
             Gruppe {
@@ -245,7 +245,7 @@ fun AnDerTuerInhalt(adresse: String, nr: Int, von: Int, zurueck: () -> Unit, wae
                 "Nach „Gespräch“ kommen die Fragen der Kampagne.",
                 style = MaterialTheme.typography.bodySmall,
                 color = f.text2,
-                modifier = Modifier.padding(start = 4.dp, top = 10.dp),
+                modifier = Modifier.padding(start = 4.dp, top = 12.dp),
             )
         }
     }
@@ -265,12 +265,12 @@ private fun ErgebnisZeile(e: Ergebnis, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(40.dp).border(1.dp, f.linie, RoundedCornerShape(10.dp)),
+            Modifier.size(40.dp).border(1.dp, f.linie, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(symbol(e), null, tint = if (e == Ergebnis.GESPRAECH) f.rot else f.text)
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
         Text(e.text, style = MaterialTheme.typography.titleMedium, color = f.text, modifier = Modifier.weight(1f))
     }
 }
@@ -294,7 +294,7 @@ fun FrageInhalt(
                 frage.antworten.forEachIndexed { i, a ->
                     if (i > 0) Trenner()
                     Row(
-                        Modifier.fillMaxWidth().clickable { waehlen(a) }.padding(horizontal = 16.dp, vertical = 14.dp),
+                        Modifier.fillMaxWidth().clickable { waehlen(a) }.padding(horizontal = 16.dp, vertical = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(a, color = f.text, modifier = Modifier.weight(1f))
@@ -307,10 +307,10 @@ fun FrageInhalt(
                 }
             }
             if (frage.vonAbteilung) {
-                Text("Diese Frage kommt von eurer Abteilung", style = MaterialTheme.typography.bodySmall, color = f.text2, modifier = Modifier.padding(top = 10.dp))
+                Text("Diese Frage kommt von eurer Abteilung", style = MaterialTheme.typography.bodySmall, color = f.text2, modifier = Modifier.padding(top = 12.dp))
             }
         }
-        Row(Modifier.navigationBarsPadding().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.navigationBarsPadding().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             RahmenKnopf("Zurück", zurueck, Modifier.weight(1f))
             // Antwort ist freiwillig, also auch ohne Auswahl weiter
             HauptKnopf("Weiter", weiter, Modifier.weight(1f))

@@ -84,7 +84,7 @@ fun LeitfadenInhalt(l: Leitfaden, offline: Boolean, zurueck: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
             Karte("Einstieg", l.einstieg)
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             Karte("Kernbotschaft", l.kernbotschaft)
             if (l.einwaende.isNotEmpty()) {
                 Abschnitt("Wenn jemand sagt …")
@@ -105,14 +105,14 @@ fun LeitfadenInhalt(l: Leitfaden, offline: Boolean, zurueck: () -> Unit) {
                                 )
                             }
                             AnimatedVisibility(offen) {
-                                Text(e.antwort, style = MaterialTheme.typography.bodyMedium, color = f.text, modifier = Modifier.padding(top = 6.dp))
+                                Text(e.antwort, style = MaterialTheme.typography.bodyMedium, color = f.text, modifier = Modifier.padding(top = 8.dp))
                             }
                         }
                     }
                 }
             }
             l.unangenehm?.let {
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 Hinweis(it, HinweisArt.WARNUNG)
             }
             Spacer(Modifier.height(24.dp))
@@ -123,7 +123,7 @@ fun LeitfadenInhalt(l: Leitfaden, offline: Boolean, zurueck: () -> Unit) {
 @Composable
 private fun Karte(titel: String, text: String) {
     val f = Wahlkampf.farben
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(f.flaeche).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(f.flaeche).padding(16.dp)) {
         Text(titel, fontWeight = FontWeight.SemiBold, color = f.text)
         Spacer(Modifier.height(4.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = f.text2)

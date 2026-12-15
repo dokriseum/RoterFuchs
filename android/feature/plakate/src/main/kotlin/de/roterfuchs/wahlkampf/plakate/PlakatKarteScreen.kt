@@ -1,12 +1,10 @@
 package de.roterfuchs.wahlkampf.plakate
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,10 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,13 +32,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import de.roterfuchs.wahlkampf.data.Motiv
 import de.roterfuchs.wahlkampf.data.PlakatRepository
 import de.roterfuchs.wahlkampf.data.PlakatStatus
+import de.roterfuchs.wahlkampf.design.AuswahlChip
 import de.roterfuchs.wahlkampf.design.Chip
+import de.roterfuchs.wahlkampf.design.Ecken
+import de.roterfuchs.wahlkampf.design.FehlerHinweis
 import de.roterfuchs.wahlkampf.design.HauptKnopf
 import de.roterfuchs.wahlkampf.design.Hinweis
 import de.roterfuchs.wahlkampf.design.HinweisArt
+import de.roterfuchs.wahlkampf.design.KleinKnopf
 import de.roterfuchs.wahlkampf.design.Wahlkampf
+import de.roterfuchs.wahlkampf.design.schwebend
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
@@ -66,63 +70,69 @@ fun PlakatKarteScreen(
     }
     Box(Modifier.fillMaxSize()) {
         PlakatKarte(z.sichtbar, Modifier.fillMaxSize(), antippen = oeffnen, onKarte = { karte = it })
-        KartenUeberlagerung(z, vm::naechstesMotiv, vm::naechsterStatus, vm::alte, setzen, abhaengen, material, standort = { StandortKnopf(ortung) })
+        KartenUeberlagerung(
+            z, vm::motiv, vm::status, vm::alte, setzen, abhaengen, material,
+            standort = { StandortKnopf(ortung) },
+            nochmal = { vm.laden() },
+        )
     }
 }
 
 @Composable
 fun KartenUeberlagerung(
     z: KartenZustand,
-    motiv: () -> Unit,
-    status: () -> Unit,
+    motiv: (Motiv?) -> Unit,
+    status: (PlakatStatus?) -> Unit,
     alte: () -> Unit,
     setzen: () -> Unit,
     abhaengen: () -> Unit,
     material: () -> Unit,
     standort: @Composable () -> Unit = {},
+    nochmal: () -> Unit = {},
 ) {
     val f = Wahlkampf.farben
+    val pille = CircleShape
+    val karte = RoundedCornerShape(Ecken.gross)
+    // alles hier schwebt über dem bunten Kartenbild, deshalb weiche Schatten statt Rahmen
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip(z.motiv?.name ?: "Alle Motive", z.motiv == null, motiv)
-            Chip(z.status?.text ?: "Status", z.status != null, status)
-            Chip("Älter 14 Tage", z.nurAlte, alte)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AuswahlChip("Motiv", "Alle Motive", z.motive, z.motiv, { it.name }, motiv, Modifier.schwebend(pille))
+            AuswahlChip("Status", "Jeder Status", PlakatStatus.entries, z.status, { it.text }, status, Modifier.schwebend(pille))
+            Chip("Älter als 14 Tage", z.nurAlte, alte, Modifier.schwebend(pille))
         }
+        val hinweis = Modifier.padding(top = 12.dp).schwebend(RoundedCornerShape(Ecken.mittel))
         z.kontingent?.takeIf { it.genutzt >= it.genehmigt * 0.9 }?.let { k ->
-            Spacer(Modifier.height(10.dp))
-            Hinweis("${k.gliederung}: ${k.genutzt} von ${k.genehmigt} genehmigten Plakaten hängen", HinweisArt.WARNUNG)
+            Hinweis("${k.gliederung}: ${k.genutzt} von ${k.genehmigt} genehmigten Plakaten hängen", HinweisArt.WARNUNG, hinweis)
         }
         if (z.fehler) {
-            Spacer(Modifier.height(10.dp))
-            Hinweis("Plakate konnten nicht geladen werden.", HinweisArt.WARNUNG)
+            FehlerHinweis("Plakate konnten nicht geladen werden. Prüf dein Netz und lade neu.", nochmal, hinweis)
         }
         if (z.keinZugriff) {
-            Spacer(Modifier.height(10.dp))
-            Hinweis("Deine Rolle hat keinen Plakatdienst. Frag die Wahlkampfleitung, wenn du mithängen willst.")
+            Hinweis("Deine Rolle hat keinen Plakatdienst. Frag die Wahlkampfleitung, wenn du mithängen willst.", modifier = hinweis)
         }
         Spacer(Modifier.weight(1f))
 
-        Box(Modifier.fillMaxWidth().padding(bottom = 10.dp), contentAlignment = Alignment.CenterEnd) { standort() }
-        // eine Karte unten: Legende, darunter zwei leise Links, dann die eine Hauptaktion
+        Box(Modifier.fillMaxWidth().padding(bottom = 12.dp), contentAlignment = Alignment.CenterEnd) { standort() }
+        // eine Karte unten im Daumenbereich: Legende, zwei leise Knöpfe, dann die eine Hauptaktion
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .schwebend(karte)
+                .clip(karte)
                 .background(f.flaeche)
-                .border(1.dp, f.linie, RoundedCornerShape(16.dp))
-                .padding(12.dp),
+                .padding(16.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Legende(z.anzahl(PlakatStatus.HAENGT), "hängen", f.gruen)
                 Legende(z.anzahl(PlakatStatus.BESCHAEDIGT), "beschädigt", f.gelb)
                 Legende(z.anzahl(PlakatStatus.ENTWENDET), "weg", f.rot)
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Rahmen("Abhängen", abhaengen, Modifier.weight(1f))
-                Rahmen("Übersicht", material, Modifier.weight(1f))
+                KleinKnopf("Abhängen", abhaengen, Modifier.weight(1f))
+                KleinKnopf("Übersicht", material, Modifier.weight(1f))
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             HauptKnopf("Plakat hier setzen", setzen)
         }
         Spacer(Modifier.height(8.dp))
@@ -139,21 +149,7 @@ fun KartenUeberlagerung(
 private fun Legende(anzahl: Int, text: String, farbe: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(farbe))
-        Spacer(Modifier.width(5.dp))
+        Spacer(Modifier.width(4.dp))
         Text("$anzahl $text", style = MaterialTheme.typography.bodySmall, color = Wahlkampf.farben.text)
-    }
-}
-
-@Composable
-private fun Rahmen(text: String, onClick: () -> Unit, modifier: Modifier) {
-    val f = Wahlkampf.farben
-    OutlinedButton(
-        onClick,
-        modifier,
-        shape = CircleShape,
-        border = BorderStroke(1.dp, f.linie),
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-    ) {
-        Text(text, color = f.text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }

@@ -95,13 +95,13 @@ fun RouteWaehlenInhalt(z: WahlZustand, zurueck: () -> Unit, waehlen: (String) ->
             if (z.fehler) Hinweis("Kampagne konnte nicht geladen werden.", HinweisArt.WARNUNG)
             if (!z.laedt && !z.fehler && z.kampagne == null) Hinweis("Gerade läuft keine Haustür-Kampagne.")
             z.kampagne?.let { k ->
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(f.flaeche).padding(16.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(f.flaeche).padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             "Kampagne Landesverband",
                             style = MaterialTheme.typography.labelSmall,
                             color = f.blau,
-                            modifier = Modifier.border(1.dp, f.blau.copy(alpha = 0.5f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+                            modifier = Modifier.border(1.dp, f.blau.copy(alpha = 0.5f), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
                         )
                         k.bis?.let {
                             val d = LocalDate.parse(it)

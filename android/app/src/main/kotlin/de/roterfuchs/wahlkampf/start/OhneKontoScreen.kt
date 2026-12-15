@@ -21,8 +21,6 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -48,6 +45,7 @@ import de.roterfuchs.wahlkampf.design.HauptKnopf
 import de.roterfuchs.wahlkampf.design.Hinweis
 import de.roterfuchs.wahlkampf.design.HinweisArt
 import de.roterfuchs.wahlkampf.design.Kopfzeile
+import de.roterfuchs.wahlkampf.design.Schalter
 import de.roterfuchs.wahlkampf.design.Wahlkampf
 import de.roterfuchs.wahlkampf.design.Zeile
 import kotlinx.coroutines.launch
@@ -105,7 +103,7 @@ fun OhneKontoInhalt(
                 Zeile(
                     "Leichte Sprache",
                     pfeil = false,
-                    rechts = { Switch(leicht, { leicht = it }, colors = SwitchDefaults.colors(checkedTrackColor = f.gruen, checkedThumbColor = Color.White)) },
+                    rechts = { Schalter(leicht, { leicht = it }) },
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -122,7 +120,7 @@ fun OhneKontoInhalt(
                 }
                 return@Column
             }
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(f.flaeche).padding(16.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(f.flaeche).padding(16.dp)) {
                 Text(gewaehlt.titel, fontWeight = FontWeight.SemiBold, color = f.text)
                 Text("${tagKurz(gewaehlt.beginn)}, ${zeitraum(gewaehlt.beginn, gewaehlt.ende)}" + (gewaehlt.ortText?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = f.text2)
             }
@@ -135,18 +133,20 @@ fun OhneKontoInhalt(
                 )
                 return@Column
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(24.dp))
             Text("Vorname", style = MaterialTheme.typography.labelLarge, color = f.text)
-            OutlinedTextField(vorname, { vorname = it }, Modifier.fillMaxWidth(), singleLine = true, colors = feld, shape = RoundedCornerShape(10.dp))
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(vorname, { vorname = it }, Modifier.fillMaxWidth(), singleLine = true, colors = feld, shape = RoundedCornerShape(8.dp))
+            Spacer(Modifier.height(24.dp))
             Text("E-Mail oder Telefon", style = MaterialTheme.typography.labelLarge, color = f.text)
+            Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 kontakt,
                 { kontakt = it },
                 Modifier.fillMaxWidth(),
                 singleLine = true,
                 colors = feld,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             )
             Spacer(Modifier.height(12.dp))

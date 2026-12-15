@@ -8,6 +8,8 @@ import androidx.compose.ui.graphics.Color
 data class Farben(
     val hintergrund: Color,
     val flaeche: Color,
+    /** neutrale Füllung für Chips und gewählte Tabs, hebt sich von Hintergrund und Fläche ab */
+    val fuellung: Color,
     val linie: Color,
     val text: Color,
     val text2: Color,
@@ -26,8 +28,10 @@ data class Farben(
 val DunkleFarben = Farben(
     hintergrund = Color(0xFF000000),
     flaeche = Color(0xFF1C1C1E),
+    fuellung = Color(0xFF2C2C2E),
     linie = Color(0xFF38383A),
-    text = Color(0xFFFFFFFF),
+    // kein reines Weiß, das blendet auf Schwarz
+    text = Color(0xFFF2F2F2),
     text2 = Color(0xFFA1A1A8),
     rot = Color(0xFFE2000F),
     rotHell = Color(0xFF3B1215),
@@ -44,9 +48,11 @@ val DunkleFarben = Farben(
 val HelleFarben = Farben(
     hintergrund = Color(0xFFF2F2F7),
     flaeche = Color(0xFFFFFFFF),
+    fuellung = Color(0xFFE9E9EE),
     linie = Color(0xFFD1D1D6),
-    text = Color(0xFF000000),
-    text2 = Color(0xFF6C6C70),
+    // kein reines Schwarz, Überschriften bleiben trotzdem deutlich dunkler als der Fließtext
+    text = Color(0xFF1A1A1A),
+    text2 = Color(0xFF636366),
     rot = Color(0xFFE2000F),
     rotHell = Color(0xFFFDE8E9),
     gruen = Color(0xFF248A3D),

@@ -8,6 +8,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Home
@@ -27,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -129,6 +133,9 @@ private val tabs = listOf(
     Triple(R.string.tab_mehr, Icons.Outlined.MoreHoriz, MehrZiel),
 )
 
+// gefüllt nur für den gewählten Tab, so sieht man ohne Farbe, wo man ist
+private val tabsGewaehlt = listOf(Icons.Filled.Home, Icons.Filled.Map, Icons.Filled.CalendarMonth, Icons.Filled.Groups, Icons.Filled.MoreHoriz)
+
 @Composable
 fun WahlkampfApp(container: AppContainer) {
     val angemeldet by container.sitzung.angemeldet.collectAsState()
@@ -160,7 +167,7 @@ fun WahlkampfApp(container: AppContainer) {
         containerColor = Wahlkampf.farben.hintergrund,
         bottomBar = {
             if (aktiv >= 0) {
-                TabLeiste(tabs.map { Tab(stringResource(it.first), it.second) }, aktiv, onWahl = { i ->
+                TabLeiste(tabs.mapIndexed { i, t -> Tab(stringResource(t.first), t.second, tabsGewaehlt[i]) }, aktiv, onWahl = { i ->
                     nav.navigate(tabs[i].third) {
                         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
                         launchSingleTop = true

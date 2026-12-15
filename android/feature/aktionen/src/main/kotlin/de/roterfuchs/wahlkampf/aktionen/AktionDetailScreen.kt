@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -23,13 +22,10 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,7 +36,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import de.roterfuchs.wahlkampf.data.Aktion
@@ -58,6 +53,7 @@ import de.roterfuchs.wahlkampf.design.Gruppe
 import de.roterfuchs.wahlkampf.design.HauptKnopf
 import de.roterfuchs.wahlkampf.design.Hinweis
 import de.roterfuchs.wahlkampf.design.HinweisArt
+import de.roterfuchs.wahlkampf.design.KleinKnopf
 import de.roterfuchs.wahlkampf.design.Kopfzeile
 import de.roterfuchs.wahlkampf.design.RahmenKnopf
 import de.roterfuchs.wahlkampf.design.Trenner
@@ -214,7 +210,7 @@ fun AktionDetailInhalt(
 @Composable
 private fun InfoZeile(symbol: ImageVector, text: String) {
     val f = Wahlkampf.farben
-    Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(symbol, contentDescription = null, tint = f.text2, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = f.text)
@@ -225,7 +221,7 @@ private fun InfoZeile(symbol: ImageVector, text: String) {
 private fun SchichtZeile(s: Schicht, anmelden: (Schicht) -> Unit, abmelden: (Schicht) -> Unit) {
     val f = Wahlkampf.farben
     Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -239,18 +235,8 @@ private fun SchichtZeile(s: Schicht, anmelden: (Schicht) -> Unit, abmelden: (Sch
             Text(unter, style = MaterialTheme.typography.bodySmall, color = f.text2)
         }
         when (s.meinStatus) {
-            "ANGEMELDET", "WARTELISTE" -> OutlinedButton(onClick = { abmelden(s) }, shape = CircleShape) {
-                Text(if (s.meinStatus == "ANGEMELDET") "Abmelden" else "Von Warteliste", color = f.text)
-            }
-            else -> if (s.frei > 0) {
-                Button(
-                    onClick = { anmelden(s) },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = f.rot, contentColor = Color.White),
-                ) { Text("Anmelden") }
-            } else {
-                OutlinedButton(onClick = { anmelden(s) }, shape = CircleShape) { Text("Warteliste", color = f.text) }
-            }
+            "ANGEMELDET", "WARTELISTE" -> KleinKnopf(if (s.meinStatus == "ANGEMELDET") "Abmelden" else "Von Warteliste", { abmelden(s) })
+            else -> if (s.frei > 0) KleinKnopf("Anmelden", { anmelden(s) }, haupt = true) else KleinKnopf("Warteliste", { anmelden(s) })
         }
     }
 }

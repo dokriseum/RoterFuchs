@@ -1,6 +1,5 @@
 package de.roterfuchs.wahlkampf.aktionen
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,20 +12,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import de.roterfuchs.wahlkampf.data.Aktion
 import de.roterfuchs.wahlkampf.data.AktionenRepository
@@ -36,6 +29,7 @@ import de.roterfuchs.wahlkampf.data.zeitraum
 import de.roterfuchs.wahlkampf.design.Gruppe
 import de.roterfuchs.wahlkampf.design.Hinweis
 import de.roterfuchs.wahlkampf.design.HinweisArt
+import de.roterfuchs.wahlkampf.design.KleinKnopf
 import de.roterfuchs.wahlkampf.design.Kopfzeile
 import de.roterfuchs.wahlkampf.design.Trenner
 import de.roterfuchs.wahlkampf.design.Wahlkampf
@@ -89,7 +83,7 @@ fun WahlkreisInhalt(
     Column(Modifier.fillMaxSize().background(f.hintergrund).statusBarsPadding()) {
         Kopfzeile("Heute im Wahlkreis ${w.name}", zurueck)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding()) {
-            Box(Modifier.fillMaxWidth().aspectRatio(1.55f).clip(RoundedCornerShape(14.dp)).background(f.flaeche)) {
+            Box(Modifier.fillMaxWidth().aspectRatio(1.55f).clip(RoundedCornerShape(16.dp)).background(f.flaeche)) {
                 karte(w.aktionen.filter { it.ort != null })
             }
             Spacer(Modifier.height(12.dp))
@@ -131,14 +125,5 @@ fun WahlkreisInhalt(
 
 @Composable
 private fun Dazustossen(voll: Boolean, onClick: () -> Unit) {
-    val f = Wahlkampf.farben
-    if (voll) {
-        Button(
-            onClick = onClick,
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(containerColor = f.rot, contentColor = Color.White),
-        ) { Text("Dazustoßen") }
-    } else {
-        OutlinedButton(onClick = onClick, shape = CircleShape, border = BorderStroke(1.5.dp, f.rot)) { Text("Dazustoßen", color = f.rot) }
-    }
+    KleinKnopf("Dazustoßen", onClick, haupt = voll)
 }

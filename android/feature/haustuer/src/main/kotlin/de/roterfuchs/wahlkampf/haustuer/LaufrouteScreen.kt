@@ -2,7 +2,7 @@ package de.roterfuchs.wahlkampf.haustuer
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +16,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.RadioButtonChecked
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -58,17 +62,24 @@ fun LaufrouteInhalt(r: Route, zurueck: () -> Unit, tuer: (String) -> Unit) {
         // TODO Karte mit Potenzial je Straßenabschnitt (D2), bis dahin Liste
         LazyColumn(Modifier.weight(1f).padding(horizontal = 20.dp)) {
             items(r.tueren, key = { it.id }) { t ->
-                val farbe = when {
-                    t.besucht -> f.gruen
-                    t.id == naechste?.id -> f.blau
-                    else -> Color.White
+                // Form und Farbe zusammen, damit der Stand auch ohne Farbsehen lesbar ist
+                val ist = t.id == naechste?.id
+                val (symbol, farbe) = when {
+                    t.besucht -> Icons.Outlined.CheckCircle to f.gruen
+                    ist -> Icons.Outlined.RadioButtonChecked to f.blau
+                    else -> Icons.Outlined.RadioButtonUnchecked to f.text2
                 }
                 Row(
-                    Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                    Modifier.fillMaxWidth().clickable { tuer(t.id) }.padding(vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(12.dp).clip(CircleShape).background(farbe))
-                    Text(t.adresse, color = f.text, modifier = Modifier.padding(start = 12.dp).weight(1f))
+                    Icon(symbol, contentDescription = null, tint = farbe, modifier = Modifier.size(20.dp))
+                    Text(
+                        t.adresse,
+                        color = f.text,
+                        fontWeight = if (ist) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.padding(start = 12.dp).weight(1f),
+                    )
                     Text(t.stand, style = MaterialTheme.typography.bodySmall, color = f.text2)
                 }
             }
@@ -91,7 +102,7 @@ fun LaufrouteInhalt(r: Route, zurueck: () -> Unit, tuer: (String) -> Unit) {
                 modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
                 drawStopIndicator = {},
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             if (naechste != null) {
                 HauptKnopf("Nächstes Haus: ${naechste.adresse}", { tuer(naechste.id) })
             } else {

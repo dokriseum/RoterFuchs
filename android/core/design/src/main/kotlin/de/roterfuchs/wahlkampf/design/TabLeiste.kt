@@ -27,7 +27,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-data class Tab(val titel: String, val symbol: ImageVector)
+/** [aktivSymbol]: gefüllte Variante für den gewählten Tab, die anderen bleiben umrissen */
+data class Tab(val titel: String, val symbol: ImageVector, val aktivSymbol: ImageVector = symbol)
 
 @Composable
 fun TabLeiste(tabs: List<Tab>, aktiv: Int, onWahl: (Int) -> Unit, modifier: Modifier = Modifier) {
@@ -38,6 +39,7 @@ fun TabLeiste(tabs: List<Tab>, aktiv: Int, onWahl: (Int) -> Unit, modifier: Modi
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .fillMaxWidth()
             .height(68.dp)
+            .schwebend(CircleShape)
             .clip(CircleShape)
             .background(f.flaeche)
             .border(1.dp, f.linie, CircleShape)
@@ -51,7 +53,7 @@ fun TabLeiste(tabs: List<Tab>, aktiv: Int, onWahl: (Int) -> Unit, modifier: Modi
                 Modifier
                     .weight(1f)
                     .clip(CircleShape)
-                    .background(if (an) (if (f.dunkel) Color(0xFF2C2C2E) else f.hintergrund) else Color.Transparent)
+                    .background(if (an) f.fuellung else Color.Transparent)
                     .semantics {
                         role = Role.Tab
                         selected = an
@@ -60,8 +62,8 @@ fun TabLeiste(tabs: List<Tab>, aktiv: Int, onWahl: (Int) -> Unit, modifier: Modi
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(tab.symbol, contentDescription = null, tint = if (an) f.rot else f.text, modifier = Modifier.size(24.dp))
-                Text(tab.titel, style = MaterialTheme.typography.labelSmall, color = if (an) f.rot else f.text)
+                Icon(if (an) tab.aktivSymbol else tab.symbol, contentDescription = null, tint = if (an) f.rot else f.text2, modifier = Modifier.size(24.dp))
+                Text(tab.titel, style = MaterialTheme.typography.labelSmall, color = if (an) f.rot else f.text2)
             }
         }
     }

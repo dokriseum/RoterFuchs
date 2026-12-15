@@ -130,12 +130,12 @@ fun StatusInhalt(z: StatusZustand, karte: @Composable (Plakat) -> Unit, aendern:
             }
             Box(Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(12.dp))) { karte(p) }
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     p.status.text,
                     style = MaterialTheme.typography.labelSmall,
                     color = farbe(p.status),
-                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(f.flaeche).padding(horizontal = 6.dp, vertical = 2.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(f.flaeche).padding(horizontal = 8.dp, vertical = 2.dp),
                 )
                 z.motiv?.let { Text(it.name, style = MaterialTheme.typography.labelMedium, color = f.text2) }
                 Text("${p.format.text} · ${p.traeger.text}", style = MaterialTheme.typography.labelMedium, color = f.text2)
@@ -152,15 +152,15 @@ fun StatusInhalt(z: StatusZustand, karte: @Composable (Plakat) -> Unit, aendern:
                 style = MaterialTheme.typography.bodySmall,
                 color = f.text2,
             )
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             Text("Status ändern", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = f.text)
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             val alle = PlakatStatus.entries.chunked(2)
             alle.forEach { reihe ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     reihe.forEach { s -> StatusKachel(s, s == p.status, { aendern(s) }, Modifier.weight(1f)) }
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
             }
         }
         Box(Modifier.navigationBarsPadding().padding(20.dp)) { HauptKnopf("Fertig", zurueck) }
@@ -195,11 +195,11 @@ private fun StatusKachel(s: PlakatStatus, an: Boolean, onClick: () -> Unit, modi
             .background(f.flaeche)
             .border(if (an) 2.dp else 1.dp, if (an) f.text else f.linie, form)
             .clickable(onClick = onClick)
-            .padding(vertical = 14.dp),
+            .padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(symbol(s), null, tint = farbe(s), modifier = Modifier.size(22.dp))
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(s.text, style = MaterialTheme.typography.labelLarge, color = f.text)
     }
 }

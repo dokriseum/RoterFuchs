@@ -7,7 +7,6 @@ import android.content.pm.PackageManager
 import android.location.Location
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -29,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import de.roterfuchs.wahlkampf.data.standort
 import de.roterfuchs.wahlkampf.design.Wahlkampf
+import de.roterfuchs.wahlkampf.design.schwebend
 import kotlinx.coroutines.launch
 import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.maps.MapLibreMap
@@ -85,9 +85,7 @@ fun StandortKnopf(ortung: Ortung, modifier: Modifier = Modifier) {
         onClick = ortung.starten,
         shape = CircleShape,
         color = f.flaeche,
-        border = BorderStroke(1.dp, f.linie),
-        shadowElevation = 2.dp,
-        modifier = modifier.size(48.dp),
+        modifier = modifier.size(48.dp).schwebend(CircleShape),
     ) {
         Box(contentAlignment = Alignment.Center) {
             if (ortung.sucht) {

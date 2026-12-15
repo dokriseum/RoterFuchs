@@ -1,8 +1,6 @@
 package de.roterfuchs.wahlkampf.kontakte
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -36,8 +33,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import de.roterfuchs.wahlkampf.data.Feld
 import de.roterfuchs.wahlkampf.data.KontakteRepository
@@ -46,10 +41,13 @@ import de.roterfuchs.wahlkampf.data.Visitenkarte
 import de.roterfuchs.wahlkampf.data.VisitenkartenSpeicher
 import de.roterfuchs.wahlkampf.data.berlin
 import de.roterfuchs.wahlkampf.data.lokal.Kontakt
+import de.roterfuchs.wahlkampf.design.Ecken
 import de.roterfuchs.wahlkampf.design.GrosserTitel
 import de.roterfuchs.wahlkampf.design.Gruppe
 import de.roterfuchs.wahlkampf.design.Hinweis
 import de.roterfuchs.wahlkampf.design.HinweisArt
+import de.roterfuchs.wahlkampf.design.KleinKnopf
+import de.roterfuchs.wahlkampf.design.LeerZustand
 import de.roterfuchs.wahlkampf.design.TextKnopf
 import de.roterfuchs.wahlkampf.design.Trenner
 import de.roterfuchs.wahlkampf.design.Wahlkampf
@@ -95,12 +93,7 @@ fun KontakteInhalt(
     val f = Wahlkampf.farben
     Column(Modifier.fillMaxSize().background(f.hintergrund).statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         GrosserTitel("Kontakte", rechts = {
-            Text(
-                "Einladen",
-                style = MaterialTheme.typography.labelLarge,
-                color = f.rot,
-                modifier = Modifier.clip(CircleShape).border(1.dp, f.rot.copy(alpha = 0.6f), CircleShape).clickable(onClick = einladen).padding(horizontal = 14.dp, vertical = 8.dp),
-            )
+            KleinKnopf("Einladen", einladen, haupt = true)
         })
         OutlinedTextField(
             suche,
@@ -109,7 +102,7 @@ fun KontakteInhalt(
             placeholder = { Text("Name, Ort oder Notiz suchen") },
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
             singleLine = true,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(Ecken.mittel),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = f.flaeche,
                 unfocusedContainerColor = f.flaeche,
@@ -120,6 +113,19 @@ fun KontakteInhalt(
             ),
         )
         Spacer(Modifier.height(12.dp))
+        if (liste.isEmpty()) {
+            if (suche.isBlank()) {
+                LeerZustand(
+                    Icons.Outlined.Person,
+                    "Noch keine Kontakte",
+                    "Wen du am Stand oder an der Tür kennenlernst, notierst du hier. Nur auf deinem Handy.",
+                    knopf = "Kontakt anlegen",
+                    onKnopf = { oeffnen(Kontakt(name = "")) },
+                )
+            } else {
+                Text("Niemand gefunden für „$suche“.", style = MaterialTheme.typography.bodyMedium, color = f.text2, modifier = Modifier.padding(vertical = 12.dp))
+            }
+        }
         Gruppe {
             liste.forEach { k ->
                 Zeile(
@@ -133,7 +139,7 @@ fun KontakteInhalt(
             Zeile("Meine Visitenkarte", untertitel = "teilen und Felder freigeben", symbol = Icons.Outlined.QrCode2, symbolRot = true, onClick = visitenkarte)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            TextKnopf("Kontakt von Hand anlegen", { oeffnen(Kontakt(name = "")) })
+            TextKnopf("Kontakt von Hand anlegen", { oeffnen(Kontakt(name = "")) }, Modifier.fillMaxWidth(), betont = true)
         }
         // TODO Gruppen mit Verweis auf Signal/Matrix (NET-07)
         Hinweis("Dein Adressbuch bleibt auf dem Handy. Wir laden es nicht hoch.", HinweisArt.OK)
@@ -157,11 +163,11 @@ private fun KontaktDialog(k: Kontakt, speichern: (Kontakt) -> Unit, loeschen: ()
             }
         },
         confirmButton = {
-            TextKnopf("Speichern", {
+            TextKnopf("Speichern", betont = true, onClick = {
                 if (name.isNotBlank()) speichern(k.copy(name = name.trim(), ort = ort.trim().ifEmpty { null }, notiz = notiz.trim().ifEmpty { null }))
             })
         },
-        dismissButton = { if (k.id != 0L) TextKnopf("Löschen", loeschen) else TextKnopf("Abbrechen", abbrechen) },
+        dismissButton = { if (k.id != 0L) TextKnopf("Löschen", loeschen, rot = true) else TextKnopf("Abbrechen", abbrechen) },
     )
 }
 

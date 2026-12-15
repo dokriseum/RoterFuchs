@@ -83,13 +83,13 @@ fun NachbereitungInhalt(
             Zaehler("Plakate aufgehängt", n.plakate, { aendern(n.copy(plakate = (n.plakate + it).coerceAtLeast(0))) })
             Zaehler("Gespräche", n.gespraeche, { aendern(n.copy(gespraeche = (n.gespraeche + it).coerceAtLeast(0))) })
             Text("Was war los?", style = MaterialTheme.typography.labelLarge, color = f.text)
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 n.freitext.orEmpty(),
                 { aendern(n.copy(freitext = it)) },
                 Modifier.fillMaxWidth().heightIn(min = 100.dp),
                 placeholder = { Text("Wetter, Stimmung, was nächstes Mal anders laufen soll") },
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = f.flaeche,
                     unfocusedContainerColor = f.flaeche,

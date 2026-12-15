@@ -36,7 +36,7 @@ fun Gruppe(modifier: Modifier = Modifier, content: @Composable ColumnScope.() ->
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(Ecken.gross))
             .background(Wahlkampf.farben.flaeche),
         content = content,
     )
@@ -53,7 +53,7 @@ fun Abschnitt(titel: String, modifier: Modifier = Modifier) {
         titel.uppercase(),
         style = MaterialTheme.typography.labelMedium,
         color = Wahlkampf.farben.text2,
-        modifier = modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp),
+        modifier = modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp),
     )
 }
 
@@ -63,7 +63,7 @@ fun SymbolKachel(symbol: ImageVector, farbe: Color, groesse: Int = 40) {
     Box(
         Modifier
             .size(groesse.dp)
-            .border(1.dp, Wahlkampf.farben.linie, RoundedCornerShape(10.dp)),
+            .border(1.dp, Wahlkampf.farben.linie, RoundedCornerShape(Ecken.klein)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(symbol, contentDescription = null, tint = farbe, modifier = Modifier.size((groesse * 0.55f).dp))
@@ -87,12 +87,12 @@ fun Zeile(
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (symbol != null) {
             SymbolKachel(symbol, if (symbolRot) f.rot else f.text)
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(16.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
             Text(titel, style = MaterialTheme.typography.titleMedium, color = f.text)
@@ -122,6 +122,6 @@ fun Etikett(text: String, farbe: Color = Wahlkampf.farben.text2, modifier: Modif
         text,
         style = MaterialTheme.typography.labelSmall,
         color = farbe,
-        modifier = modifier.border(1.dp, farbe.copy(alpha = 0.5f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+        modifier = modifier.border(1.dp, farbe.copy(alpha = 0.5f), RoundedCornerShape(Ecken.klein)).padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }

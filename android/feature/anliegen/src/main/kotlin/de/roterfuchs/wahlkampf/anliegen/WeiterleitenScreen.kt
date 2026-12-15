@@ -92,7 +92,7 @@ fun WeiterleitenInhalt(
             Spacer(Modifier.height(12.dp))
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(f.flaeche).padding(16.dp)) {
                 Text(a.text, color = f.text)
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     listOfNotNull(a.stimmbezirk?.let { "Stimmbezirk $it" }, quellen[a.quelle], tagKurz(a.erstellt)).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
@@ -101,7 +101,7 @@ fun WeiterleitenInhalt(
             }
             Spacer(Modifier.height(20.dp))
             Text("Wer kümmert sich?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = f.text)
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(f.flaeche)) {
                 stellen.forEachIndexed { i, z ->
                     if (i > 0) Trenner()
@@ -122,8 +122,8 @@ fun WeiterleitenInhalt(
                     }
                 }
             }
-            Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf("NEU", "WEITERGELEITET", "BEANTWORTET").forEach { s ->
                     if (s == a.status) Marke(s.lowercase(), f.rot.copy(alpha = 0.5f), f.rot)
                     else Text(s.lowercase(), style = MaterialTheme.typography.labelMedium, color = f.text2)
@@ -145,6 +145,6 @@ private fun Marke(text: String, hg: Color, vg: Color) {
         text,
         style = MaterialTheme.typography.labelMedium,
         color = vg,
-        modifier = Modifier.border(1.dp, hg, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
+        modifier = Modifier.border(1.dp, hg, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }

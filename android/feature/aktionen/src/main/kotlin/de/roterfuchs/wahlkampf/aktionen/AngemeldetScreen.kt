@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -17,8 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,8 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import de.roterfuchs.wahlkampf.data.Aktion
 import de.roterfuchs.wahlkampf.data.Schicht
@@ -38,6 +35,7 @@ import de.roterfuchs.wahlkampf.design.Gruppe
 import de.roterfuchs.wahlkampf.design.HauptKnopf
 import de.roterfuchs.wahlkampf.design.Kopfzeile
 import de.roterfuchs.wahlkampf.design.RahmenKnopf
+import de.roterfuchs.wahlkampf.design.Schalter
 import de.roterfuchs.wahlkampf.design.TextKnopf
 import de.roterfuchs.wahlkampf.design.Wahlkampf
 import de.roterfuchs.wahlkampf.design.Zeile
@@ -82,10 +80,9 @@ fun AngemeldetScreen(
                     untertitel = "18 Uhr",
                     pfeil = false,
                     rechts = {
-                        Switch(
-                            checked = erinnern,
-                            onCheckedChange = { erinnern = it },
-                            colors = SwitchDefaults.colors(checkedTrackColor = f.gruen, checkedThumbColor = Color.White),
+                        Schalter(
+                            an = erinnern,
+                            aendern = { erinnern = it },
                         )
                     },
                 )
@@ -93,7 +90,7 @@ fun AngemeldetScreen(
             Spacer(Modifier.height(16.dp))
             RahmenKnopf("In meinen Kalender", inKalender)
             Spacer(Modifier.height(8.dp))
-            Row { TextKnopf("Wieder abmelden", abmelden) }
+            Row { TextKnopf("Wieder abmelden", abmelden, Modifier.fillMaxWidth(), rot = true) }
         }
         HauptKnopf("Fertig", fertig, Modifier.padding(20.dp))
     }

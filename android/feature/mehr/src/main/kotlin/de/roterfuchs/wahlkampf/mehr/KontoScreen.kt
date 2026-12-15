@@ -90,7 +90,7 @@ fun KontoInhalt(fehler: String?, zurueck: () -> Unit, exportieren: () -> Unit, a
     Column(Modifier.fillMaxSize().background(f.hintergrund).statusBarsPadding()) {
         Kopfzeile("Konto und Daten", zurueck)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(f.flaeche).padding(16.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(f.flaeche).padding(16.dp)) {
                 Text("Was wir über dich speichern", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = f.text)
                 Spacer(Modifier.height(8.dp))
                 listOf(
@@ -117,7 +117,7 @@ fun KontoInhalt(fehler: String?, zurueck: () -> Unit, exportieren: () -> Unit, a
                 Hinweis(it, HinweisArt.WARNUNG)
                 Spacer(Modifier.height(12.dp))
             }
-            RahmenKnopf("Konto löschen", { fragen = true }, Modifier.fillMaxWidth())
+            RahmenKnopf("Konto löschen", { fragen = true }, Modifier.fillMaxWidth(), rot = true)
             Text(
                 "Mitgliedsdaten bleiben im Mitgliedernetz. Gelöscht werden deine Teilnahmen und Einstellungen in dieser App.",
                 style = MaterialTheme.typography.bodySmall,
@@ -132,7 +132,7 @@ fun KontoInhalt(fehler: String?, zurueck: () -> Unit, exportieren: () -> Unit, a
             title = { Text("Konto wirklich löschen?") },
             text = { Text("Das lässt sich nicht rückgängig machen. Vorher exportieren?") },
             confirmButton = {
-                TextKnopf("Löschen", {
+                TextKnopf("Löschen", rot = true, onClick = {
                     fragen = false
                     loeschen()
                 })

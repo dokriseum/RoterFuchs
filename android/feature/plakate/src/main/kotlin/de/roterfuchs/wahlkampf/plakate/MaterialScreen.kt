@@ -81,7 +81,7 @@ fun MaterialInhalt(u: Uebersicht?, darfSperrzonen: Boolean, zurueck: () -> Unit,
             return
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(f.flaeche).padding(16.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(f.flaeche).padding(16.dp)) {
                 Text("Material in der Abteilung", fontWeight = FontWeight.SemiBold, color = f.text)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
@@ -92,12 +92,12 @@ fun MaterialInhalt(u: Uebersicht?, darfSperrzonen: Boolean, zurueck: () -> Unit,
             }
             if (u.kontingente.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(f.flaeche).padding(16.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(f.flaeche).padding(16.dp)) {
                     Text("Genehmigtes Kontingent", fontWeight = FontWeight.SemiBold, color = f.text)
                     u.kontingente.forEach { k ->
                         val anteil = if (k.genehmigt == 0) 1f else k.genutzt.toFloat() / k.genehmigt
                         val farbe = if (anteil >= 0.9f) f.gelb else f.gruen
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(12.dp))
                         Row {
                             Text(
                                 when (k.art) {
@@ -111,7 +111,7 @@ fun MaterialInhalt(u: Uebersicht?, darfSperrzonen: Boolean, zurueck: () -> Unit,
                             )
                             Text("${k.genutzt} / ${k.genehmigt}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = farbe)
                         }
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(8.dp))
                         LinearProgressIndicator(
                             progress = { anteil.coerceAtMost(1f) },
                             color = farbe,

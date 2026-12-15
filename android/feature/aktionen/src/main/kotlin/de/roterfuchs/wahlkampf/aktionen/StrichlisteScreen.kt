@@ -1,5 +1,6 @@
 package de.roterfuchs.wahlkampf.aktionen
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -35,13 +35,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.roterfuchs.wahlkampf.data.Aktion
 import de.roterfuchs.wahlkampf.data.AktionenRepository
 import de.roterfuchs.wahlkampf.data.Strichliste
 import de.roterfuchs.wahlkampf.data.zeitraum
+import de.roterfuchs.wahlkampf.design.Ecken
 import de.roterfuchs.wahlkampf.design.Gruppe
 import de.roterfuchs.wahlkampf.design.Kopfzeile
 import de.roterfuchs.wahlkampf.design.RahmenKnopf
@@ -106,29 +106,38 @@ fun StrichlisteInhalt(
     }
 }
 
+// Die Zahl ist das Wichtigste, also groß. „+“ wird am häufigsten gedrückt, also groß und nah am Daumen,
+// aber nur mit rotem Rahmen. Vier rote Flächen untereinander wären zu laut.
 @Composable
 internal fun Zaehler(titel: String, wert: Int, aendern: (Int) -> Unit, schritt: Int = 1) {
     val f = Wahlkampf.farben
     Row(
-        Modifier.fillMaxWidth().padding(bottom = 12.dp).background(f.flaeche, RoundedCornerShape(14.dp)).padding(16.dp),
+        Modifier.fillMaxWidth().padding(bottom = 12.dp).background(f.flaeche, RoundedCornerShape(Ecken.gross)).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(titel, style = MaterialTheme.typography.titleMedium, color = f.text2)
+            Text(titel, style = MaterialTheme.typography.bodyMedium, color = f.text2)
             Text("$wert", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = f.text)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(
                 onClick = { aendern(-schritt) },
                 enabled = wert > 0,
-                shape = RoundedCornerShape(12.dp),
-                color = if (f.dunkel) Color.Black else f.hintergrund,
-                modifier = Modifier.size(60.dp),
+                shape = RoundedCornerShape(Ecken.mittel),
+                color = f.flaeche,
+                border = BorderStroke(1.dp, f.linie),
+                modifier = Modifier.size(56.dp),
             ) {
-                Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Remove, "weniger", tint = f.text) }
+                Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Remove, "weniger", tint = if (wert > 0) f.text else f.text2) }
             }
-            Surface(onClick = { aendern(schritt) }, shape = RoundedCornerShape(12.dp), color = f.rot, modifier = Modifier.width(76.dp).height(76.dp)) {
-                Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Add, "mehr", tint = Color.White, modifier = Modifier.size(32.dp)) }
+            Surface(
+                onClick = { aendern(schritt) },
+                shape = RoundedCornerShape(Ecken.mittel),
+                color = f.flaeche,
+                border = BorderStroke(1.5.dp, f.rot),
+                modifier = Modifier.size(72.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Add, "mehr", tint = f.rot, modifier = Modifier.size(32.dp)) }
             }
         }
     }

@@ -26,8 +26,6 @@ import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -60,6 +57,7 @@ import de.roterfuchs.wahlkampf.design.HauptKnopf
 import de.roterfuchs.wahlkampf.design.Hinweis
 import de.roterfuchs.wahlkampf.design.HinweisArt
 import de.roterfuchs.wahlkampf.design.Kopfzeile
+import de.roterfuchs.wahlkampf.design.Schalter
 import de.roterfuchs.wahlkampf.design.Trenner
 import de.roterfuchs.wahlkampf.design.Wahlkampf
 import de.roterfuchs.wahlkampf.design.Zeile
@@ -182,7 +180,7 @@ fun SpontanInhalt(
     val f = Wahlkampf.farben
     Column(Modifier.fillMaxSize().background(f.hintergrund).statusBarsPadding()) {
         Kopfzeile("Spontanaktion", zurueck)
-        Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             repeat(3) { i ->
                 Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(if (i < z.schritt) f.rot else f.linie))
             }
@@ -195,20 +193,20 @@ fun SpontanInhalt(
                 else -> "Wann?"
             }
             Text(frage, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = f.text)
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             when (z.schritt) {
                 1 -> spontanTypen.forEach { (t, unter) ->
-                    Gruppe(Modifier.padding(bottom = 10.dp)) {
+                    Gruppe(Modifier.padding(bottom = 12.dp)) {
                         Zeile(t.spontanText, untertitel = unter, symbol = t.symbol, symbolRot = true, pfeil = false, onClick = { typ(t) })
                     }
                 }
                 2 -> {
-                    Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(14.dp))) { karte() }
+                    Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(16.dp))) { karte() }
                     Spacer(Modifier.height(12.dp))
                     Gruppe {
                         Zeile(z.adresse ?: if (z.ort == null) "Standort wird gesucht …" else "Unbekannte Straße", symbol = Icons.Outlined.LocationOn, pfeil = false)
                     }
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
                     Text(
                         "Den Standort nutzen wir nur für diese Aktion. Kein Verlauf.",
                         style = MaterialTheme.typography.bodySmall,
@@ -216,7 +214,7 @@ fun SpontanInhalt(
                     )
                 }
                 else -> {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         WannKachel("Jetzt", !z.inEinerStunde, { wann(false) }, Modifier.weight(1f))
                         WannKachel("In 1 Stunde", z.inEinerStunde, { wann(true) }, Modifier.weight(1f))
                     }
@@ -225,7 +223,7 @@ fun SpontanInhalt(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = f.text,
-                        modifier = Modifier.padding(top = 20.dp, bottom = 10.dp),
+                        modifier = Modifier.padding(top = 20.dp, bottom = 12.dp),
                     )
                     Gruppe {
                         Zeile(
@@ -270,10 +268,6 @@ private val AktionsTyp.spontanText
         else -> text
     }
 
-@Composable
-private fun Schalter(an: Boolean, aendern: (Boolean) -> Unit) {
-    Switch(an, aendern, colors = SwitchDefaults.colors(checkedTrackColor = Wahlkampf.farben.gruen, checkedThumbColor = Color.White))
-}
 
 @Composable
 private fun WannKachel(text: String, an: Boolean, onClick: () -> Unit, modifier: Modifier) {
@@ -289,7 +283,7 @@ private fun WannKachel(text: String, an: Boolean, onClick: () -> Unit, modifier:
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(Icons.Outlined.Schedule, null, tint = if (an) f.rot else f.text, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = f.text)
     }
 }

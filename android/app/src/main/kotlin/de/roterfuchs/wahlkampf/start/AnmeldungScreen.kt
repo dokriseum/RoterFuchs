@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -107,7 +108,7 @@ fun AnmeldungScreen(anmeldung: Anmeldung, demo: Demo?, ohneKonto: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         RahmenKnopf(stringResource(R.string.anmeldung_passkey), { starten(true) })
         Spacer(Modifier.height(16.dp))
-        TextKnopf(stringResource(R.string.anmeldung_ohne_konto), ohneKonto)
+        TextKnopf(stringResource(R.string.anmeldung_ohne_konto), ohneKonto, Modifier.fillMaxWidth(), betont = true)
         demo?.let {
             Spacer(Modifier.height(8.dp))
             it.Anmeldebereich(ohneKonto)
@@ -128,7 +129,7 @@ fun AnmeldungScreen(anmeldung: Anmeldung, demo: Demo?, ohneKonto: () -> Unit) {
             horizontalArrangement = Arrangement.Center,
         ) {
             Icon(Icons.Outlined.Language, contentDescription = null, tint = f.text2, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
             Text("Deutsch · English", style = MaterialTheme.typography.bodySmall, color = f.text2)
         }
         Spacer(Modifier.height(16.dp))

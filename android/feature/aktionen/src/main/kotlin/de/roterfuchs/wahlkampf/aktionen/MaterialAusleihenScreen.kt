@@ -1,6 +1,5 @@
 package de.roterfuchs.wahlkampf.aktionen
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -13,12 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,7 +27,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import de.roterfuchs.wahlkampf.data.Ausleihen
 import de.roterfuchs.wahlkampf.data.Gegenstand
@@ -40,6 +36,7 @@ import de.roterfuchs.wahlkampf.data.uhrzeit
 import de.roterfuchs.wahlkampf.design.Chip
 import de.roterfuchs.wahlkampf.design.Gruppe
 import de.roterfuchs.wahlkampf.design.Hinweis
+import de.roterfuchs.wahlkampf.design.KleinKnopf
 import de.roterfuchs.wahlkampf.design.Kopfzeile
 import de.roterfuchs.wahlkampf.design.Trenner
 import de.roterfuchs.wahlkampf.design.Wahlkampf
@@ -91,7 +88,7 @@ fun MaterialAusleihenInhalt(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MaterialFilter.entries.forEach { m -> Chip(m.text, m == filter, { filtern(m) }) }
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             Gruppe {
                 sichtbar.forEachIndexed { i, g ->
                     if (i > 0) Trenner()
@@ -139,8 +136,9 @@ private fun Rechts(g: Gegenstand, ich: String?, ausleihen: (Gegenstand) -> Unit,
             else -> null
         }
         knopf?.let { (t, klick) ->
-            Spacer(Modifier.height(6.dp))
-            OutlinedButton(klick, shape = RoundedCornerShape(50), border = BorderStroke(1.5.dp, f.rot)) { Text(t, color = f.rot) }
+            Spacer(Modifier.height(8.dp))
+            // in der Liste neutral, sonst stünde fünfmal Rot untereinander
+            KleinKnopf(t, klick)
         }
     }
 }

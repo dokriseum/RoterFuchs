@@ -16,8 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -85,13 +83,13 @@ fun StandorteInhalt(
             Spacer(Modifier.height(8.dp))
             ChipAuswahl(listOf(null) + Tageszeit.entries, setOf(zeit), { it?.text ?: "Ganzer Tag" }, zeitWaehlen)
             Spacer(Modifier.height(12.dp))
-            Box(Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(14.dp)).background(f.flaeche)) {
+            Box(Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(16.dp)).background(f.flaeche)) {
                 karte(orte.orEmpty())
             }
             Spacer(Modifier.height(12.dp))
             when {
                 orte == null -> {}
-                orte.isEmpty() -> Hinweis("Hier hat noch niemand bewertet.", HinweisArt.INFO)
+                orte.isEmpty() -> Hinweis("Für diese Auswahl gibt es noch keine Bewertung. Warst du schon an einem Ort? Dann bewerte ihn unten.", HinweisArt.INFO)
                 else -> Gruppe {
                     orte.take(10).forEachIndexed { i, o ->
                         if (i > 0) Trenner()

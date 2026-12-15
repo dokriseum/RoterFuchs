@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -58,9 +57,11 @@ import de.roterfuchs.wahlkampf.data.Traeger
 import de.roterfuchs.wahlkampf.data.adresse
 import de.roterfuchs.wahlkampf.design.Abschnitt
 import de.roterfuchs.wahlkampf.design.ChipAuswahl
+import de.roterfuchs.wahlkampf.design.Ecken
 import de.roterfuchs.wahlkampf.design.HauptKnopf
 import de.roterfuchs.wahlkampf.design.Kopfzeile
 import de.roterfuchs.wahlkampf.design.Wahlkampf
+import de.roterfuchs.wahlkampf.design.schwebend
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -176,8 +177,12 @@ fun PositionInhalt(
                 Text(
                     "Karte verschieben",
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color.Black,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White).padding(horizontal = 10.dp, vertical = 6.dp),
+                    color = f.text,
+                    modifier = Modifier
+                        .schwebend(RoundedCornerShape(Ecken.klein))
+                        .clip(RoundedCornerShape(Ecken.klein))
+                        .background(f.flaeche)
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
             z.genauigkeit?.let { g ->
@@ -186,10 +191,11 @@ fun PositionInhalt(
                 Row(
                     Modifier
                         .padding(12.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .schwebend(RoundedCornerShape(Ecken.klein))
+                        .clip(RoundedCornerShape(Ecken.klein))
                         .background(f.flaeche)
-                        .border(1.dp, if (genau) f.linie else f.gelb.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .then(if (genau) Modifier else Modifier.border(1.dp, f.gelb.copy(alpha = 0.6f), RoundedCornerShape(Ecken.klein)))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
@@ -198,7 +204,7 @@ fun PositionInhalt(
                         tint = if (genau) f.gruen else f.gelb,
                         modifier = Modifier.size(16.dp),
                     )
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         if (genau) "GPS ± ${g.toInt()} m" else "GPS ungenau (± ${g.toInt()} m), Nadel prüfen",
                         style = MaterialTheme.typography.labelMedium,
@@ -211,7 +217,7 @@ fun PositionInhalt(
         Column(Modifier.background(f.flaeche).navigationBarsPadding().padding(20.dp)) {
             Text(z.adresse ?: "Position wird gesucht …", style = MaterialTheme.typography.titleMedium, color = f.text)
             // TODO Abstand zur nächsten Sperrzone anzeigen (PLA-06)
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             HauptKnopf("Position passt", passt, aktiv = z.lat != null)
         }
     }
@@ -233,7 +239,7 @@ fun AngabenInhalt(
         Kopfzeile("Plakat setzen", zurueck)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Abschnitt("Motiv")
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 z.motive.forEachIndexed { i, m ->
                     MotivKarte(m, i, m == z.motiv, { motiv(m) }, Modifier.weight(1f))
                 }
@@ -252,7 +258,7 @@ fun AngabenInhalt(
             ) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.PhotoCamera, null, tint = f.text2)
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(12.dp))
                     Text("Foto hinzufügen (optional)", color = f.text2)
                 }
             }
@@ -283,8 +289,8 @@ private fun MotivKarte(m: Motiv, i: Int, an: Boolean, onClick: () -> Unit, modif
             .padding(8.dp),
     ) {
         // Platzhalter bis es echte Vorschaubilder vom Server gibt
-        Box(Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(6.dp)).background(motivFarben[i % motivFarben.size]))
-        Spacer(Modifier.height(6.dp))
+        Box(Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(8.dp)).background(motivFarben[i % motivFarben.size]))
+        Spacer(Modifier.height(8.dp))
         Text(m.name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = f.text)
         m.beschreibung?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = f.text2, maxLines = 2) }
     }

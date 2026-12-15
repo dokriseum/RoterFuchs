@@ -131,10 +131,12 @@ fun EinladenInhalt(
                 Spacer(Modifier.height(16.dp))
             }
             Text("Name (optional)", style = MaterialTheme.typography.labelLarge, color = f.text)
-            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true, colors = feld, shape = RoundedCornerShape(10.dp))
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true, colors = feld, shape = RoundedCornerShape(8.dp))
+            Spacer(Modifier.height(24.dp))
             Text("Notiz für dich (optional)", style = MaterialTheme.typography.labelLarge, color = f.text)
-            OutlinedTextField(notiz, { notiz = it }, Modifier.fillMaxWidth(), singleLine = true, colors = feld, shape = RoundedCornerShape(10.dp))
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(notiz, { notiz = it }, Modifier.fillMaxWidth(), singleLine = true, colors = feld, shape = RoundedCornerShape(8.dp))
         }
         HauptKnopf("Fertig", { fertig(name.trim(), notiz.trim()) }, Modifier.fillMaxWidth().navigationBarsPadding().padding(20.dp))
     }

@@ -56,15 +56,9 @@ class PlakateViewModel(private val repo: PlakatRepository, private val gliederun
         }
     }
 
-    fun naechstesMotiv() = _zustand.update { z ->
-        val i = z.motive.indexOf(z.motiv)
-        z.copy(motiv = z.motive.getOrNull(i + 1))
-    }
+    fun motiv(m: Motiv?) = _zustand.update { it.copy(motiv = m) }
 
-    fun naechsterStatus() = _zustand.update { z ->
-        val alle = PlakatStatus.entries
-        z.copy(status = if (z.status == null) alle.first() else alle.getOrNull(z.status.ordinal + 1))
-    }
+    fun status(st: PlakatStatus?) = _zustand.update { it.copy(status = st) }
 
     fun alte() = _zustand.update { it.copy(nurAlte = !it.nurAlte) }
 }

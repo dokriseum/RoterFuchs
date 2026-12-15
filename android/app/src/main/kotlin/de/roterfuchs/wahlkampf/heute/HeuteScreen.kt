@@ -119,7 +119,7 @@ fun HeuteScreen(
         }
         Abschnitt("Heute in deiner Nähe")
         if (heute.isEmpty()) {
-            Text("Heute ist nichts geplant.", color = f.text2, style = MaterialTheme.typography.bodyMedium)
+            Text("Heute ist nichts geplant. Unter „Aktionen“ stehen die nächsten Tage.", color = f.text2, style = MaterialTheme.typography.bodyMedium)
         } else {
             Gruppe {
                 heute.forEachIndexed { i, a ->

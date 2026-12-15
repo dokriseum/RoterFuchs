@@ -17,7 +17,6 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -92,7 +91,7 @@ fun GliederungScreen(konto: KontoRepository, gewaehlt: String?, zurueck: () -> U
                                 symbol = if (an) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
                                 pfeil = false,
                                 onClick = { auswahl = id },
-                                modifier = if (an) Modifier.border(2.dp, f.gruen, RoundedCornerShape(14.dp)) else Modifier,
+                                modifier = if (an) Modifier.border(2.dp, f.gruen, RoundedCornerShape(16.dp)) else Modifier,
                             )
                         }
                     }

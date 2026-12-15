@@ -49,8 +49,8 @@ import de.roterfuchs.wahlkampf.design.Gruppe
 import de.roterfuchs.wahlkampf.design.HauptKnopf
 import de.roterfuchs.wahlkampf.design.Hinweis
 import de.roterfuchs.wahlkampf.design.HinweisArt
+import de.roterfuchs.wahlkampf.design.KleinKnopf
 import de.roterfuchs.wahlkampf.design.Kopfzeile
-import de.roterfuchs.wahlkampf.design.RahmenKnopf
 import de.roterfuchs.wahlkampf.design.Trenner
 import de.roterfuchs.wahlkampf.design.Wahlkampf
 import de.roterfuchs.wahlkampf.design.Zeile
@@ -148,9 +148,9 @@ private fun KonfliktKarte(e: Ausstehend, meinerGilt: () -> Unit, soLassen: () ->
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(f.flaeche)
-            .border(1.dp, f.gelb, RoundedCornerShape(14.dp))
+            .border(1.dp, f.gelb, RoundedCornerShape(16.dp))
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -163,7 +163,7 @@ private fun KonfliktKarte(e: Ausstehend, meinerGilt: () -> Unit, soLassen: () ->
                 color = f.text,
             )
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         val text = if (server != null && ich != null) {
             "Du: „${ich.status.text}“ um ${uhrzeit(ich.am)}. " +
                 "Zuletzt gemeldet: „${server.status.text}“ um ${uhrzeit(server.statusAm)}. Der neuere Stand gilt."
@@ -172,9 +172,10 @@ private fun KonfliktKarte(e: Ausstehend, meinerGilt: () -> Unit, soLassen: () ->
         }
         Text(text, style = MaterialTheme.typography.bodyMedium, color = f.text)
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            RahmenKnopf("Meiner gilt", meinerGilt, Modifier.weight(1f))
-            HauptKnopf("So lassen", soLassen, Modifier.weight(1f))
+        // klein und in der Karte, der rote Hauptknopf unten bleibt „Jetzt abgleichen“
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            KleinKnopf("Meiner gilt", meinerGilt)
+            KleinKnopf("So lassen", soLassen, haupt = true)
         }
     }
 }

@@ -12,8 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import de.roterfuchs.wahlkampf.data.BenachrichtigungEinstellung
@@ -32,6 +29,7 @@ import de.roterfuchs.wahlkampf.design.Gruppe
 import de.roterfuchs.wahlkampf.design.Hinweis
 import de.roterfuchs.wahlkampf.design.HinweisArt
 import de.roterfuchs.wahlkampf.design.Kopfzeile
+import de.roterfuchs.wahlkampf.design.Schalter
 import de.roterfuchs.wahlkampf.design.Trenner
 import de.roterfuchs.wahlkampf.design.Wahlkampf
 import de.roterfuchs.wahlkampf.design.Zeile
@@ -79,7 +77,6 @@ fun BenachrichtigungenInhalt(
     wohnortSetzen: () -> Unit,
 ) {
     val f = Wahlkampf.farben
-    val farben = SwitchDefaults.colors(checkedTrackColor = f.gruen, checkedThumbColor = Color.White)
     Column(Modifier.fillMaxSize().background(f.hintergrund).statusBarsPadding()) {
         Kopfzeile("Benachrichtigungen", zurueck)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
@@ -93,14 +90,14 @@ fun BenachrichtigungenInhalt(
                     "Spontanaktionen",
                     untertitel = "in der Nähe deines Wohnorts",
                     pfeil = false,
-                    rechts = { Switch(e?.spontan == true, { an -> e?.let { aendern(it.copy(spontan = an)) } }, enabled = e != null, colors = farben) },
+                    rechts = { Schalter(e?.spontan == true, { an -> e?.let { aendern(it.copy(spontan = an)) } }, aktiv = e != null) },
                 )
                 Trenner()
                 Zeile(
                     "Auch abends",
                     untertitel = "sonst kommt alles nach der Ruhezeit",
                     pfeil = false,
-                    rechts = { Switch(e?.abends == true, { an -> e?.let { aendern(it.copy(abends = an)) } }, enabled = e != null, colors = farben) },
+                    rechts = { Schalter(e?.abends == true, { an -> e?.let { aendern(it.copy(abends = an)) } }, aktiv = e != null) },
                 )
             }
             Spacer(Modifier.height(12.dp))

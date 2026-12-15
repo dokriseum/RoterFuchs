@@ -25,8 +25,6 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,6 +47,7 @@ import de.roterfuchs.wahlkampf.design.HauptKnopf
 import de.roterfuchs.wahlkampf.design.Hinweis
 import de.roterfuchs.wahlkampf.design.HinweisArt
 import de.roterfuchs.wahlkampf.design.Kopfzeile
+import de.roterfuchs.wahlkampf.design.Schalter
 import de.roterfuchs.wahlkampf.design.Trenner
 import de.roterfuchs.wahlkampf.design.Wahlkampf
 import de.roterfuchs.wahlkampf.design.Zeile
@@ -121,7 +119,7 @@ fun AbhaengenInhalt(
                 HinweisArt.WARNUNG,
                 symbol = Icons.Outlined.Schedule,
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             val anteil = if (r.gesamt == 0) 0f else r.abgehaengt.toFloat() / r.gesamt
             Row {
                 Text("${r.abgehaengt} von ${r.gesamt} abgehängt", fontWeight = FontWeight.SemiBold, color = f.text, modifier = Modifier.weight(1f))
@@ -135,13 +133,13 @@ fun AbhaengenInhalt(
                 modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
                 drawStopIndicator = {},
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
                 "Kürzeste Route für heute · ${r.route.size} Plakate · ${km(r.laengeMeter)}",
                 fontWeight = FontWeight.SemiBold,
                 color = f.text,
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             Box(Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(12.dp))) { karte(r) }
             Spacer(Modifier.height(12.dp))
             Gruppe {
@@ -162,7 +160,7 @@ fun AbhaengenInhalt(
                     pfeil = false,
                     rechts = {
                         // TODO an Benachrichtigungen anbinden
-                        Switch(erinnern, { erinnern = it }, colors = SwitchDefaults.colors(checkedTrackColor = f.gruen, checkedThumbColor = Color.White))
+                        Schalter(erinnern, { erinnern = it })
                     },
                 )
             }

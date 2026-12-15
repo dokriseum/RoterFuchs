@@ -12,18 +12,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -36,10 +33,11 @@ import de.roterfuchs.wahlkampf.data.tagLang
 import de.roterfuchs.wahlkampf.data.zeitraum
 import de.roterfuchs.wahlkampf.design.Abschnitt
 import de.roterfuchs.wahlkampf.design.Chip
+import de.roterfuchs.wahlkampf.design.FehlerHinweis
 import de.roterfuchs.wahlkampf.design.GrosserTitel
 import de.roterfuchs.wahlkampf.design.Gruppe
-import de.roterfuchs.wahlkampf.design.Hinweis
-import de.roterfuchs.wahlkampf.design.HinweisArt
+import de.roterfuchs.wahlkampf.design.KleinKnopf
+import de.roterfuchs.wahlkampf.design.LeerZustand
 import de.roterfuchs.wahlkampf.design.Trenner
 import de.roterfuchs.wahlkampf.design.Wahlkampf
 import de.roterfuchs.wahlkampf.design.Zeile
@@ -54,7 +52,7 @@ fun AktionenScreen(
 ) {
     val vm: AktionenViewModel = viewModel { AktionenViewModel(repo, gliederung) }
     val z by vm.zustand.collectAsStateWithLifecycle()
-    AktionenInhalt(z, darfAnlegen, oeffnen, neu, vm::filtern)
+    AktionenInhalt(z, darfAnlegen, oeffnen, neu, vm::filtern, nochmal = { vm.laden() })
 }
 
 @Composable
@@ -64,6 +62,7 @@ fun AktionenInhalt(
     oeffnen: (String) -> Unit,
     neu: () -> Unit,
     filtern: (AktionsTyp?) -> Unit,
+    nochmal: () -> Unit = {},
 ) {
     val f = Wahlkampf.farben
 
@@ -73,17 +72,29 @@ fun AktionenInhalt(
         item {
             GrosserTitel("Aktionen") {
                 if (darfAnlegen) {
-                    Button(
-                        onClick = neu,
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(containerColor = f.rot, contentColor = Color.White),
-                    ) { Text("+ Neu") }
+                    KleinKnopf("Neue Aktion", neu, haupt = true)
                 }
             }
             Filter(z.filter, filtern)
         }
         if (z.laedt) item { CircularProgressIndicator(color = f.rot, modifier = Modifier.padding(24.dp)) }
-        z.fehler?.let { item { Hinweis("Aktionen konnten nicht geladen werden.", HinweisArt.WARNUNG) } }
+        z.fehler?.let {
+            item {
+                Spacer(Modifier.height(12.dp))
+                FehlerHinweis("Aktionen konnten nicht geladen werden. Prüf dein Netz und lade neu.", nochmal)
+            }
+        }
+        if (!z.laedt && z.fehler == null && z.sichtbar.isEmpty()) {
+            item {
+                LeerZustand(
+                    Icons.Outlined.CalendarMonth,
+                    if (z.filter == null) "Noch keine Aktionen geplant" else "Keine Aktion dieser Art",
+                    if (darfAnlegen) "Leg die erste an, deine Abteilung sieht sie dann hier." else "Sobald deine Abteilung etwas plant, steht es hier.",
+                    knopf = if (darfAnlegen) "Neue Aktion" else null,
+                    onKnopf = neu,
+                )
+            }
+        }
 
         val nachTag = z.sichtbar.groupBy { it.beginn.atZone(berlin).toLocalDate() }
         nachTag.forEach { (_, liste) ->
@@ -125,7 +136,7 @@ fun AktionZeile(a: Aktion, onClick: () -> Unit) {
         onClick = onClick,
     )
     if (a.sichtbarkeit != Sichtbarkeit.GLIEDERUNG || a.binDabei) {
-        Row(Modifier.padding(start = 70.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.padding(start = 70.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (a.sichtbarkeit != Sichtbarkeit.GLIEDERUNG) {
                 Marke(a.sichtbarkeit.text, gruen = a.sichtbarkeit == Sichtbarkeit.OEFFENTLICH)
             }
@@ -146,6 +157,6 @@ fun Marke(text: String, gruen: Boolean = false, blau: Boolean = false) {
         text,
         style = MaterialTheme.typography.labelSmall,
         color = vg,
-        modifier = Modifier.border(1.dp, hg.copy(alpha = 0.5f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+        modifier = Modifier.border(1.dp, hg.copy(alpha = 0.5f), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }

@@ -129,7 +129,7 @@ fun MehrInhalt(
                 setOf(darstellung),
                 { it.text },
                 darstellungAendern,
-                Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             )
             Trenner()
             val sprache = LocalConfiguration.current.locales[0].let { it.getDisplayLanguage(it) }
@@ -140,7 +140,7 @@ fun MehrInhalt(
                 onClick = spracheWaehlen,
             )
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.Top) {
             Icon(Icons.Outlined.Shield, null, tint = f.text2, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(8.dp))

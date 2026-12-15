@@ -1,7 +1,6 @@
 package de.roterfuchs.wahlkampf.orte
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -109,7 +108,7 @@ fun BewertenInhalt(
     Column(Modifier.fillMaxSize().background(f.hintergrund).statusBarsPadding().imePadding()) {
         Kopfzeile("Standort bewerten", zurueck)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            Box(Modifier.fillMaxWidth().aspectRatio(2.8f).clip(RoundedCornerShape(14.dp)).background(f.flaeche)) {
+            Box(Modifier.fillMaxWidth().aspectRatio(2.8f).clip(RoundedCornerShape(16.dp)).background(f.flaeche)) {
                 karte(e.lat, e.lon)
             }
             Spacer(Modifier.height(12.dp))
@@ -126,29 +125,28 @@ fun BewertenInhalt(
                     feld()
                 },
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             Text("Für welche Aktion?", style = MaterialTheme.typography.labelLarge, color = f.text)
             Spacer(Modifier.height(8.dp))
             ChipAuswahl(OrtTyp.entries, setOf(e.typ), { it.text }, { aendern(e.copy(typ = it)) })
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             Text("Wie gut?", style = MaterialTheme.typography.labelLarge, color = f.text)
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 (1..5).forEach { n ->
                     val an = n <= e.sterne
-                    IconButton(
-                        onClick = { aendern(e.copy(sterne = n)) },
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(f.flaeche)
-                            .border(1.dp, f.linie, RoundedCornerShape(10.dp)),
-                    ) {
-                        Icon(if (an) Icons.Outlined.Star else Icons.Outlined.StarOutline, "$n Sterne", tint = f.gelb)
+                    // ohne Kästchen: die Sterne sind selbst groß genug zum Treffen
+                    IconButton(onClick = { aendern(e.copy(sterne = n)) }, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            if (an) Icons.Outlined.Star else Icons.Outlined.StarOutline,
+                            "$n Sterne",
+                            tint = if (an) f.gelb else f.text2,
+                            modifier = Modifier.size(36.dp),
+                        )
                     }
                 }
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             Text("Warum? (mehrere möglich)", style = MaterialTheme.typography.labelLarge, color = f.text)
             Spacer(Modifier.height(8.dp))
             ChipAuswahl(Grund.entries, e.gruende, { it.text }, { g ->

@@ -27,8 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -55,6 +52,7 @@ import de.roterfuchs.wahlkampf.design.HauptKnopf
 import de.roterfuchs.wahlkampf.design.Hinweis
 import de.roterfuchs.wahlkampf.design.HinweisArt
 import de.roterfuchs.wahlkampf.design.Kopfzeile
+import de.roterfuchs.wahlkampf.design.Schalter
 import de.roterfuchs.wahlkampf.design.Wahlkampf
 import de.roterfuchs.wahlkampf.design.Zeile
 import kotlinx.coroutines.launch
@@ -166,7 +164,7 @@ fun AnliegenInhalt(
                 textAendern,
                 Modifier.fillMaxWidth().heightIn(min = 110.dp),
                 colors = feldFarben(),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
             )
             Spacer(Modifier.height(12.dp))
             Hinweis(
@@ -181,7 +179,7 @@ fun AnliegenInhalt(
                     untertitel = "Kontakt nur mit Einwilligung",
                     pfeil = false,
                     rechts = {
-                        Switch(antwort, antwortAendern, colors = SwitchDefaults.colors(checkedTrackColor = f.gruen, checkedThumbColor = Color.White))
+                        Schalter(antwort, antwortAendern)
                     },
                 )
             }
@@ -215,20 +213,22 @@ fun EinwilligungInhalt(
         Kopfzeile("Einwilligung", zurueck)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             ChipAuswahl(sprachen.map { it.first }, setOf(s), { k -> sprachen.first { it.first == k }.second }, { s = it })
-            Spacer(Modifier.height(14.dp))
-            Text(einwilligungText[s] ?: einwilligungText.getValue("de"), style = MaterialTheme.typography.bodyLarge, color = f.text)
             Spacer(Modifier.height(16.dp))
+            Text(einwilligungText[s] ?: einwilligungText.getValue("de"), style = MaterialTheme.typography.bodyLarge, color = f.text)
+            Spacer(Modifier.height(24.dp))
             Text("Vorname", style = MaterialTheme.typography.labelLarge, color = f.text)
-            OutlinedTextField(vorname, { vorname = it }, Modifier.fillMaxWidth(), singleLine = true, colors = feldFarben(), shape = RoundedCornerShape(10.dp))
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(vorname, { vorname = it }, Modifier.fillMaxWidth(), singleLine = true, colors = feldFarben(), shape = RoundedCornerShape(8.dp))
+            Spacer(Modifier.height(24.dp))
             Text("Telefon oder E-Mail", style = MaterialTheme.typography.labelLarge, color = f.text)
+            Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 kontakt,
                 { kontakt = it },
                 Modifier.fillMaxWidth(),
                 singleLine = true,
                 colors = feldFarben(),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             )
             Spacer(Modifier.height(12.dp))
@@ -238,7 +238,7 @@ fun EinwilligungInhalt(
                     .clip(RoundedCornerShape(12.dp))
                     .border(1.dp, if (ok) f.text else f.linie, RoundedCornerShape(12.dp))
                     .clickable { ok = !ok }
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Checkbox(ok, { ok = it }, colors = CheckboxDefaults.colors(checkedColor = f.rot))
@@ -246,7 +246,7 @@ fun EinwilligungInhalt(
             }
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Schedule, null, tint = f.text2, modifier = Modifier.padding(end = 6.dp))
+                Icon(Icons.Outlined.Schedule, null, tint = f.text2, modifier = Modifier.padding(end = 8.dp))
                 Text(
                     "Wird mit Text und Uhrzeit gespeichert: ${jetzt.format(DateTimeFormatter.ofPattern("HH:mm"))} Uhr",
                     style = MaterialTheme.typography.bodySmall,
