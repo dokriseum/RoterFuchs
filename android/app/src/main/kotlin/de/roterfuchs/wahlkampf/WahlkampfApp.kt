@@ -138,7 +138,7 @@ fun WahlkampfApp(container: AppContainer) {
             BackHandler { ohneKonto = false }
             OhneKontoScreen(container.aktionen, zurueck = { ohneKonto = false })
         } else {
-            AnmeldungScreen(container.anmeldung, ohneKonto = { ohneKonto = true })
+            AnmeldungScreen(container.anmeldung, container.demo, ohneKonto = { ohneKonto = true })
         }
         return
     }

@@ -64,7 +64,8 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "KEYSTORE_DATEI=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
-      # ohne Keystore gibt es nur die Debug-APK
+      # ohne Keystore gibt es die prod-APK nur als Debug-Build.
+      # Die Demo-APK (dev) läuft ohne Server, für Vorführungen.
       - name: App testen und bauen
         working-directory: android
         env:
@@ -73,11 +74,27 @@ jobs:
           KEY_PASSWORT: ${{ secrets.KEY_PASSWORT }}
         run: |
           if [ -n "${KEYSTORE_DATEI:-}" ]; then art=release; else art=debug; fi
-          ./gradlew testDebugUnitTest verifyPaparazziDebug "assemble${art^}" \
+          echo "ART=$art" >> "$GITHUB_ENV"
+          ./gradlew testDebugUnitTest :app:testDevDebugUnitTest :app:testProdDebugUnitTest verifyPaparazziDebug \
+            :app:assembleDevDebug ":app:assembleProd${art^}" \
             -PversionName="$VERSION" -PversionCode="$GITHUB_RUN_NUMBER"
-          mkdir -p ../dist
-          cp "app/build/outputs/apk/$art/app-$art.apk" "../dist/wahlkampf-$VERSION-$art.apk"
-          cp ../backend/build/libs/*-SNAPSHOT.jar "../dist/wahlkampf-backend-$VERSION.jar"
+
+      - name: Kein Demo-Code in prod
+        working-directory: android
+        run: |
+          apk="app/build/outputs/apk/prod/$ART/app-prod-$ART.apk"
+          if unzip -p "$apk" 'classes*.dex' | grep -a -q 'Lde/roterfuchs/wahlkampf/demo/'; then
+            echo "::error file=android/app/build.gradle.kts::Die prod-APK enthält Klassen aus de.roterfuchs.wahlkampf.demo"
+            exit 1
+          fi
+          echo "prod-APK ist sauber"
+
+      - name: Dateien sammeln
+        run: |
+          mkdir -p dist
+          cp "android/app/build/outputs/apk/prod/$ART/app-prod-$ART.apk" "dist/wahlkampf-$VERSION-$ART.apk"
+          cp android/app/build/outputs/apk/dev/debug/app-dev-debug.apk "dist/wahlkampf-$VERSION-demo.apk"
+          cp backend/build/libs/*-SNAPSHOT.jar "dist/wahlkampf-backend-$VERSION.jar"
 
       - name: Testberichte bei Fehlern
         if: failure()

@@ -38,7 +38,8 @@ class WahlkampfApplication : Application(), AbgleichQuelle, NachrichtenQuelle {
 
 class AppContainer(app: Application) {
     val sitzung = Sitzung(app)
-    val api = Api(sitzung)
+    val demo = Umgebung.demo(app, sitzung)
+    val api = Api(sitzung, listOfNotNull(demo?.abfangen))
     val anmeldung = Anmeldung(sitzung)
     val db = WahlkampfDb.oeffnen(app)
     val abgleich = Abgleich(app, db)

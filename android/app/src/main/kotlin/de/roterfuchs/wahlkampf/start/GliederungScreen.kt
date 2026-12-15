@@ -45,6 +45,8 @@ fun rolleText(rolle: String) = when (rolle) {
     "KAMPAGNENLEITUNG" -> "Kampagnenleitung"
     "UNTERSTUETZER" -> "Unterstützer"
     "GEBIETSVERWALTUNG" -> "Gebietsverwaltung"
+    "ADMINISTRATION" -> "Administration"
+    "KANDIDIERENDE" -> "Kandidierende"
     else -> rolle.lowercase()
 }
 

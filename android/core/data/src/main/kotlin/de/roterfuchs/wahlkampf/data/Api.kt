@@ -14,15 +14,18 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
+import okhttp3.Interceptor
 
 val json = Json {
     ignoreUnknownKeys = true
     explicitNulls = false
 }
 
-class Api(private val sitzung: Sitzung) {
+/** @param abfangen zusätzliche OkHttp-Interceptoren, in der dev-Variante die Offline-Demo */
+class Api(private val sitzung: Sitzung, abfangen: List<Interceptor> = emptyList()) {
 
     val client = HttpClient(OkHttp) {
+        engine { abfangen.forEach { addInterceptor(it) } }
         expectSuccess = true
         install(ContentNegotiation) { json(json) }
         install(HttpTimeout) {

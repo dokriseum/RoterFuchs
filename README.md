@@ -41,7 +41,7 @@ adb reverse tcp:8180 tcp:8180
 Dann in `android/`:
 
 ```sh
-./gradlew :app:installDebug
+./gradlew :app:installProdDebug
 ```
 
 ## Testkonten
@@ -58,6 +58,39 @@ Passwort ist überall `test`.
 
 Ohne Konto kann man sich auf der Startseite über „Ohne Konto mitmachen“ für
 öffentliche Termine eintragen.
+
+## Offline-Demo ohne Server
+
+Die App gibt es in zwei Varianten. `prod` ist die echte App. `dev` heißt auf dem
+Handy „Wahlkampf Dev“, lässt sich neben `prod` installieren und hat auf der
+Anmeldeseite zusätzlich den Knopf „Offline-Demo ohne Server“.
+
+```sh
+cd android
+./gradlew :app:installDevDebug
+```
+
+Über den Knopf meldet man sich ohne Passwort mit einem Testkonto an. Backend und
+Keycloak braucht es dafür nicht, die Antworten kommen aus `DemoServer` im
+Speicher der App. Nach einem Neustart der App ist alles wieder wie am Anfang.
+Nur die Kartenkacheln von OpenFreeMap laden weiter aus dem Netz.
+
+| Konto         | Rolle                                        | Was man sieht                                   |
+|---------------|----------------------------------------------|-------------------------------------------------|
+| Tom Becker    | Unterstützer                                 | nur öffentliche Aktionen, Plakate               |
+| Mehmet Yılmaz | Mitglied                                     | alle Aktionen der Abteilung, Spontanaktion      |
+| Helga Meier   | Koordination im Kreis                        | dazu Anliegen und Warnungen zu Standorten       |
+| Jana Krüger   | Kampagnenleitung Landesverband               | wie Helga, für ganz Berlin                      |
+| Lea Schulz    | Mitglied Karlshorst, Kandidierende Wahlkreis | „Heute im Wahlkreis“                            |
+| Sven Wolff    | Gebietsverwaltung                            | wie Gast, die Rolle hat im Backend keine Rechte |
+| Kai Lorenz    | Administration                               | wie Gast, die Rolle hat im Backend keine Rechte |
+| Gast          | ohne Konto                                   | öffentliche Termine, Eintragen ohne Konto       |
+
+Der Demo-Code liegt nur in `app/src/dev`. In `app/src/prod` steht an derselben
+Stelle `Umgebung.demo()`, das `null` zurückgibt, deshalb wird für `prod` keine
+einzige Demo-Klasse kompiliert. Das prüfen `OhneDemoTest` (`testProdDebugUnitTest`)
+und in der CI ein Schritt, der die prod-APK nach `de/roterfuchs/wahlkampf/demo`
+durchsucht.
 
 ## Tests
 
@@ -84,7 +117,8 @@ cd android
 ## Release
 
 `.github/workflows/release.yml` baut bei jedem Push auf `master` ein
-Vorab-Release `v0.1.<Lauf>` mit APK und Backend-Jar, vorher laufen alle Tests.
+Vorab-Release `v0.1.<Lauf>` mit prod-APK, Demo-APK (`-demo.apk`, die dev-Variante)
+und Backend-Jar, vorher laufen alle Tests.
 Wer eine feste Version will, pusht einen Tag:
 
 ```sh
@@ -92,7 +126,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-Ohne Keystore gibt es nur eine Debug-APK. Für eine signierte Release-APK unter
+Ohne Keystore ist die prod-APK nur ein Debug-Build. Für eine signierte Release-APK unter
 Settings → Secrets → Actions anlegen: `KEYSTORE_BASE64` (`base64 -w0 release.jks`),
 `KEYSTORE_PASSWORT`, `KEY_ALIAS` und `KEY_PASSWORT`.
 

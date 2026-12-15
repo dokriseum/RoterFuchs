@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import de.roterfuchs.wahlkampf.Demo
 import de.roterfuchs.wahlkampf.R
 import de.roterfuchs.wahlkampf.data.Anmeldung
 import de.roterfuchs.wahlkampf.design.HauptKnopf
@@ -51,7 +52,7 @@ import de.roterfuchs.wahlkampf.design.Wahlkampf
 import kotlinx.coroutines.launch
 
 @Composable
-fun AnmeldungScreen(anmeldung: Anmeldung, ohneKonto: () -> Unit) {
+fun AnmeldungScreen(anmeldung: Anmeldung, demo: Demo?, ohneKonto: () -> Unit) {
     val f = Wahlkampf.farben
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -107,6 +108,10 @@ fun AnmeldungScreen(anmeldung: Anmeldung, ohneKonto: () -> Unit) {
         RahmenKnopf(stringResource(R.string.anmeldung_passkey), { starten(true) })
         Spacer(Modifier.height(16.dp))
         TextKnopf(stringResource(R.string.anmeldung_ohne_konto), ohneKonto)
+        demo?.let {
+            Spacer(Modifier.height(8.dp))
+            it.Anmeldebereich(ohneKonto)
+        }
         Spacer(Modifier.height(24.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Shield, contentDescription = null, tint = f.text2, modifier = Modifier.size(16.dp))

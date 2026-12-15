@@ -33,6 +33,20 @@ android {
         }
     }
 
+    // dev hat die Offline-Demo mit Testkonten, prod nicht. Der Code dafür liegt
+    // nur in src/dev und wird für prod gar nicht erst kompiliert.
+    flavorDimensions += "umgebung"
+    productFlavors {
+        create("dev") {
+            dimension = "umgebung"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+        }
+        create("prod") {
+            dimension = "umgebung"
+        }
+    }
+
     buildTypes {
         release {
             if (keystore != null) signingConfig = signingConfigs.getByName("release")
@@ -77,5 +91,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
+    // prüft die Demo-Antworten einmal durch Ktor, so wie die App sie bekommt
+    "testDevImplementation"(libs.ktor.client.content.negotiation)
+    "testDevImplementation"(libs.ktor.serialization.kotlinx.json)
     debugImplementation(libs.androidx.ui.tooling)
 }
