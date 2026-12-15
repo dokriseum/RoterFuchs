@@ -322,8 +322,8 @@ fun WahlkampfApp(container: AppContainer) {
                         inKalender = { inKalender(context, a) },
                         abmelden = {
                             scope.launch {
-                                runCatching { container.aktionen.abmelden(a.id, s.id) }
-                                nav.popBackStack()
+                                // Klappt das Abmelden nicht, bleibt die Schicht offen stehen.
+                                if (runCatching { container.aktionen.abmelden(a.id, s.id) }.isSuccess) nav.popBackStack()
                             }
                         },
                         fertig = { nav.popBackStack(AktionenZiel, inclusive = false) || nav.popBackStack() },

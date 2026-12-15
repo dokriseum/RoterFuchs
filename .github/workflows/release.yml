@@ -1,6 +1,6 @@
 name: Release
 
-# Jeder Push auf master erzeugt ein Vorab-Release v0.1.<Lauf>.
+# Jeder Push auf master erzeugt ein Vorab-Release v0.2.<Lauf>.
 # Ein eigener Tag (z. B. v1.0.0) erzeugt ein normales Release mit dieser Version.
 on:
   push:
@@ -32,7 +32,10 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: 21
+          # Backend läuft auf 25, die App baut mit 21 (die letzte Zeile ist Standard).
+          java-version: |
+            25
+            21
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
@@ -43,23 +46,15 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             version="${GITHUB_REF_NAME#v}"; vorab=false
           else
-            version="0.1.$GITHUB_RUN_NUMBER"; vorab=true
+            version="0.2.$GITHUB_RUN_NUMBER"; vorab=true
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "VORAB=$vorab" >> "$GITHUB_ENV"
 
-      # Testcontainers 1.20 spricht Docker-API 1.32, aktuelle Docker-Versionen
-      # lehnen das ab. Bis Testcontainers aktualisiert ist, alte API wieder erlauben.
-      - name: Docker für alte Testcontainers
-        run: |
-          sudo mkdir -p /etc/systemd/system/docker.service.d
-          printf '[Service]\nEnvironment=DOCKER_MIN_API_VERSION=1.24\n' | sudo tee /etc/systemd/system/docker.service.d/min-api.conf
-          sudo systemctl daemon-reload
-          sudo systemctl restart docker
-          docker version --format 'Docker {{.Server.Version}}, API {{.Server.APIVersion}} (min {{.Server.MinAPIVersion}})'
-
       - name: Backend testen und bauen
         working-directory: backend
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME_25_X64 }}
         run: ./gradlew test bootJar
 
       - name: Keystore

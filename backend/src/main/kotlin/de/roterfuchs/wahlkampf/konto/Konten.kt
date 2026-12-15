@@ -124,6 +124,8 @@ class Konten(private val jdbc: JdbcClient) {
             .param("ids", ids)
             .query(UUID::class.java)
             .set()
+            .filterNotNull()
+            .toSet()
     }
 
     fun gliederung(id: UUID): Gliederung? = jdbc.sql("select id, name, typ, parent_id from konto.gliederung where id = :id")
@@ -152,6 +154,8 @@ class Konten(private val jdbc: JdbcClient) {
         .param("g", gliederungenMitUnterbau(listOf(gliederung)))
         .query(UUID::class.java)
         .set()
+            .filterNotNull()
+            .toSet()
 
     fun rolleGeben(person: UUID, gliederung: UUID, rolle: Rolle, quelle: String = "LOKAL") {
         jdbc.sql(

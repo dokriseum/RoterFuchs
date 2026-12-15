@@ -1,7 +1,7 @@
 # Passwörter kommen aus .env, Vorlage in .env.example. Ohne .env startet nichts.
 services:
   db:
-    image: postgis/postgis:17-3.5
+    image: postgis/postgis:18-3.7
     environment:
       POSTGRES_DB: wahlkampf
       POSTGRES_USER: wahlkampf
@@ -9,10 +9,11 @@ services:
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # ab PostgreSQL 18 liegt das Volume eine Ebene höher, die Daten in 18/docker
+      - datenbank:/var/lib/postgresql
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.0.7
+    image: quay.io/keycloak/keycloak:26.8.3
     command: start-dev --import-realm --http-port 8180
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN:?KC_ADMIN fehlt in .env}
@@ -25,4 +26,4 @@ services:
       - ./keycloak:/opt/keycloak/data/import:ro
 
 volumes:
-  pgdata:
+  datenbank:

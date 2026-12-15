@@ -1,5 +1,6 @@
 package de.roterfuchs.wahlkampf
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.CalendarContract
@@ -11,5 +12,9 @@ fun inKalender(context: Context, a: Aktion) {
         .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, a.ende.toEpochMilli())
         .putExtra(CalendarContract.Events.TITLE, a.titel)
         .putExtra(CalendarContract.Events.EVENT_LOCATION, a.ortText ?: a.treffpunkt)
-    runCatching { context.startActivity(intent) }
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        // Ohne Kalender-App passiert nichts.
+    }
 }

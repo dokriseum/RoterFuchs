@@ -1,10 +1,10 @@
 package de.roterfuchs.wahlkampf.gebiet
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.json.JsonMapper
 import java.time.LocalDate
 import java.util.UUID
 
@@ -32,7 +32,7 @@ data class Adresse(val id: UUID, val strasse: String, val hausnr: String, val ha
 data class ImportErgebnis(val neu: Int, val beendet: Int, val fehler: List<String>)
 
 @Service
-class Gebiete(private val jdbc: JdbcClient, private val mapper: ObjectMapper) {
+class Gebiete(private val jdbc: JdbcClient, private val mapper: JsonMapper) {
 
     /**
      * GEB-01/02: Import einer FeatureCollection (z.B. Stimmbezirke vom Wahlamt).
@@ -54,8 +54,8 @@ class Gebiete(private val jdbc: JdbcClient, private val mapper: ObjectMapper) {
         val fehler = mutableListOf<String>()
         geojson.path("features").forEachIndexed { i, f ->
             val props = f.path("properties")
-            val schluessel = props.path(schluesselFeld).asText(null)
-            val name = props.path(nameFeld).asText(null) ?: schluessel ?: "Gebiet ${i + 1}"
+            val schluessel = props.path(schluesselFeld).asString(null)
+            val name = props.path(nameFeld).asString(null) ?: schluessel ?: "Gebiet ${i + 1}"
             val geo = f.path("geometry")
             if (geo.isMissingNode || geo.isNull) {
                 fehler += "Feature ${i + 1}: keine Geometrie"
@@ -208,7 +208,7 @@ class Gebiete(private val jdbc: JdbcClient, private val mapper: ObjectMapper) {
         geojson.path("features").forEachIndexed { i, f ->
             val p = f.path("properties")
             val c = f.path("geometry").path("coordinates")
-            if (f.path("geometry").path("type").asText() != "Point" || !p.hasNonNull("strasse") || !p.hasNonNull("hausnr")) {
+            if (f.path("geometry").path("type").asString() != "Point" || !p.hasNonNull("strasse") || !p.hasNonNull("hausnr")) {
                 fehler += "Feature ${i + 1}: Punkt mit strasse und hausnr erwartet"
                 return@forEachIndexed
             }
@@ -219,8 +219,8 @@ class Gebiete(private val jdbc: JdbcClient, private val mapper: ObjectMapper) {
                 on conflict (strasse, hausnr) do update set haushalte = excluded.haushalte, position = excluded.position
                 """
             )
-                .param("s", p["strasse"].asText())
-                .param("n", p["hausnr"].asText())
+                .param("s", p["strasse"].asString())
+                .param("n", p["hausnr"].asString())
                 .param("h", p.path("haushalte").asInt(1))
                 .param("lon", c[0].asDouble())
                 .param("lat", c[1].asDouble())

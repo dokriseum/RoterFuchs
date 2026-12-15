@@ -12,8 +12,8 @@ import de.roterfuchs.wahlkampf.konto.Rolle
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.simple.JdbcClient
@@ -185,6 +185,14 @@ class RechteTest {
             contentType = MediaType.APPLICATION_JSON
             content = """{"schichtId":"$s","vorname":"G","kontakt":"g9@beispiel.de","einverstanden":true}"""
         }.andExpect { status { isTooManyRequests() } }
+    }
+
+    @Test
+    fun `Fehler bleiben Fehler und werden nicht zu 401`() {
+        mvc.post("/api/oeffentlich/anmeldung") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"schichtId":"${UUID.randomUUID()}","vorname":"G","kontakt":"g@beispiel.de","einverstanden":true}"""
+        }.andExpect { status { isNotFound() } }
     }
 
     @Test

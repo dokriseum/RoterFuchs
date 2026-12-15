@@ -6,7 +6,7 @@ Anliegen von Bürgern, Visitenkarten und Standortbewertungen.
 
 ## Aufbau
 
-- `backend/` Spring Boot 3.4 mit Kotlin, Spring Modulith, PostgreSQL mit PostGIS.
+- `backend/` Spring Boot 4.2 mit Kotlin, Spring Modulith, PostgreSQL mit PostGIS.
   Jedes Modul (aktion, plakat, haustuer, anliegen, ...) hat ein eigenes Schema.
 - `android/` Jetpack Compose, ein Gradle-Modul pro Bereich unter `feature/`,
   Daten und Offline-Speicher in `core/data`, Farben und Bausteine in `core/design`.
@@ -17,7 +17,7 @@ unter Mehr, Standard ist wie das System.
 
 ## Lokal starten
 
-Gebraucht wird JDK 21, Docker und Android Studio Ladybug (oder neuer).
+Gebraucht wird JDK 25, Docker und ein Android Studio, das AGP 9.5 kann.
 
 Passwörter stehen nicht im Repository. Vorher `.env.example` nach `.env` kopieren
 und jede Zeile mit einem eigenen Wert füllen, `.env` bleibt lokal:
@@ -152,7 +152,7 @@ cd android
 ## Release
 
 `.github/workflows/release.yml` baut bei jedem Push auf `master` ein
-Vorab-Release `v0.1.<Lauf>` mit prod-APK, Demo-APK (`-demo.apk`, die dev-Variante)
+Vorab-Release `v0.2.<Lauf>` mit prod-APK, Demo-APK (`-demo.apk`, die dev-Variante)
 und Backend-Jar, vorher laufen alle Tests.
 Wer eine feste Version will, pusht einen Tag:
 
@@ -171,14 +171,25 @@ Settings → Secrets → Actions anlegen: `KEYSTORE_BASE64` (`base64 -w0 release
 - Englisch nur für Tabs, Anmeldung und Mehr. Der Rest steht fest im Code.
 - Sperrzonen für Plakate (PLA-06), Fotos bei Plakaten und Nachbereitung.
 - Bei abgesagten Serien und Nachrückern von der Warteliste bekommt niemand Bescheid.
-- Gäste-Links werden nur ins Log geschrieben, Mail und SMS fehlen.
+- Gäste-Links gehen per Mail raus, wenn `MAIL_VON` und `SPRING_MAIL_HOST` gesetzt sind.
+  Sonst stehen sie nur im Debug-Log des Profils `demo`. SMS fehlt.
 
 Alles Weitere steht als `TODO` im Code.
 
 ## Versionen
 
-Stand Dezember 2024: Kotlin 2.1.0, Spring Boot 3.4.1, Spring Modulith 1.3.1,
-AGP 8.7.3, Compose BOM 2024.12.01, Ktor 3.0.3, MapLibre 11.7.1, Keycloak 26.0.7,
-PostgreSQL 17 mit PostGIS 3.5.
+Stand Dezember 2026: Kotlin 2.5.0, Spring Boot 4.2.0, Spring Modulith 2.2.0,
+Gradle 9.9.4, JDK 25, AGP 9.5.3, compileSdk und targetSdk 37, Compose BOM 2026.12.00,
+Ktor 3.6.2, Room 2.8.5, MapLibre 13.8.0, Keycloak 26.8.3, PostgreSQL 18 mit PostGIS 3.7.
+
+Der alte Stand mit den Versionen von 2024 liegt unter dem Tag `v0.1.0`.
+
+Wer schon mit PostgreSQL 17 gestartet hat: Ab 18 liegt das Volume eine Ebene höher.
+Die alten Demodaten einmal wegwerfen und neu anlegen:
+
+```sh
+docker compose down -v
+docker compose up -d
+```
 
 Die Karte kommt von OpenFreeMap, Kartendaten © OpenStreetMap-Mitwirkende.

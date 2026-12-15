@@ -1,18 +1,18 @@
 package de.roterfuchs.wahlkampf.haustuer
 
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.module.kotlin.readValue
 import de.roterfuchs.wahlkampf.gebiet.Adresse
 import de.roterfuchs.wahlkampf.gebiet.Gebiete
 import de.roterfuchs.wahlkampf.gebiet.GebietsArt
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.readValue
 import java.time.LocalDate
 import java.util.UUID
 
 @Service
-class Haustueren(private val jdbc: JdbcClient, private val mapper: ObjectMapper, private val gebiete: Gebiete) {
+class Haustueren(private val jdbc: JdbcClient, private val mapper: JsonMapper, private val gebiete: Gebiete) {
 
     /** Kampagnen von oben (LV, Kreis ...) plus Zusatzfragen der eigenen Abteilung */
     fun kampagnen(gliederungen: Collection<UUID>, abteilung: UUID): List<Kampagne> = jdbc.sql(
@@ -67,6 +67,7 @@ class Haustueren(private val jdbc: JdbcClient, private val mapper: ObjectMapper,
         .param("r", route)
         .query(String::class.java)
         .list()
+        .filterNotNull()
 
     /** für die Rechte: Gliederung der Route und wer eingeteilt ist */
     fun zuordnung(route: UUID): Pair<UUID, Set<UUID>>? {
@@ -75,7 +76,7 @@ class Haustueren(private val jdbc: JdbcClient, private val mapper: ObjectMapper,
             .query(UUID::class.java)
             .optional()
             .orElse(null) ?: return null
-        val team = jdbc.sql("select person_id from haustuer.route_person where route_id = :r").param("r", route).query(UUID::class.java).set()
+        val team = jdbc.sql("select person_id from haustuer.route_person where route_id = :r").param("r", route).query(UUID::class.java).set().filterNotNull().toSet()
         return g to team
     }
 

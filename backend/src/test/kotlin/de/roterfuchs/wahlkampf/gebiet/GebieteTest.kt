@@ -1,12 +1,12 @@
 package de.roterfuchs.wahlkampf.gebiet
 
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.node.ObjectNode
 import de.roterfuchs.wahlkampf.TestDatenbank
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.databind.node.ObjectNode
 import java.time.LocalDate
 import kotlin.test.assertEquals
 
@@ -18,18 +18,18 @@ class GebieteTest {
     lateinit var gebiete: Gebiete
 
     @Autowired
-    lateinit var mapper: ObjectMapper
+    lateinit var mapper: JsonMapper
 
-    private fun datei() = mapper.readTree(javaClass.getResource("/stimmbezirke-test.geojson"))
+    private fun datei() = mapper.readTree(javaClass.getResourceAsStream("/stimmbezirke-test.geojson"))
 
     @Test
     fun `neuer Stand beendet den alten`() {
         val alt = datei()
         // Schlüssel eindeutig machen, die Testdatenbank wird von allen Tests geteilt
-        alt["features"].forEach { (it["properties"] as ObjectNode).put("schluessel", "T1-" + it["properties"]["schluessel"].asText()) }
+        alt["features"].forEach { (it["properties"] as ObjectNode).put("schluessel", "T1-" + it["properties"]["schluessel"].asString()) }
         gebiete.importieren(alt, GebietsArt.STIMMBEZIRK, LocalDate.of(2021, 9, 1), "Wahlamt 2021")
 
-        val neu = alt.deepCopy<ObjectNode>()
+        val neu = alt.deepCopy() as ObjectNode
         val e = gebiete.importieren(neu, GebietsArt.STIMMBEZIRK, LocalDate.of(2025, 1, 1), "Wahlamt 2025")
 
         assertEquals(2, e.neu)
@@ -52,14 +52,14 @@ class GebieteTest {
     @Test
     fun `Differenz findet verschobene Grenze`() {
         val alt = datei()
-        alt["features"].forEach { (it["properties"] as ObjectNode).put("schluessel", "T2-" + it["properties"]["schluessel"].asText()) }
+        alt["features"].forEach { (it["properties"] as ObjectNode).put("schluessel", "T2-" + it["properties"]["schluessel"].asString()) }
         gebiete.importieren(alt, GebietsArt.STIMMBEZIRK, LocalDate.of(2021, 9, 1), null)
 
-        val neu = alt.deepCopy<ObjectNode>()
+        val neu = alt.deepCopy() as ObjectNode
         // 1104 wird nach Osten größer
         val ring = neu["features"][0]["geometry"]["coordinates"][0]
-        (ring[1] as com.fasterxml.jackson.databind.node.ArrayNode).set(0, mapper.nodeFactory.numberNode(13.512))
-        (ring[2] as com.fasterxml.jackson.databind.node.ArrayNode).set(0, mapper.nodeFactory.numberNode(13.512))
+        (ring[1] as tools.jackson.databind.node.ArrayNode).set(0, mapper.nodeFactory.numberNode(13.512))
+        (ring[2] as tools.jackson.databind.node.ArrayNode).set(0, mapper.nodeFactory.numberNode(13.512))
         gebiete.importieren(neu, GebietsArt.STIMMBEZIRK, LocalDate.of(2025, 1, 1), null)
 
         val d = gebiete.differenz(GebietsArt.STIMMBEZIRK, LocalDate.of(2024, 1, 1), LocalDate.of(2025, 1, 2))
@@ -80,7 +80,7 @@ class GebieteTest {
         gebiete.importieren(abt, GebietsArt.ABTEILUNG, LocalDate.of(2024, 1, 1), null)
         val sb = datei()
         (sb["features"][0]["properties"] as ObjectNode).put("schluessel", "T3-1104")
-        (sb as ObjectNode).set<ObjectNode>("features", mapper.createArrayNode().add(sb["features"][0]))
+        (sb as ObjectNode).set("features", mapper.createArrayNode().add(sb["features"][0]))
         gebiete.importieren(sb, GebietsArt.ROUTE, LocalDate.of(2024, 1, 1), null)
         val route = gebiete.gueltig(GebietsArt.ROUTE).single { it.schluessel == "T3-1104" }
 

@@ -42,7 +42,8 @@
             "introspection.token.claim": "true"
           }
         }
-      ]
+      ],
+      "fullScopeAllowed": false
     },
     {
       "clientId": "wahlkampf-backend",
@@ -53,7 +54,14 @@
       "secret": "${KEYCLOAK_BACKEND_SECRET}",
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
-      "serviceAccountsEnabled": true
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ],
+      "optionalClientScopes": []
     }
   ],
   "users": [
@@ -154,5 +162,16 @@
   "permanentLockout": false,
   "passwordPolicy": "length(12) and notUsername and notEmail and passwordHistory(3)",
   "revokeRefreshToken": true,
-  "refreshTokenMaxReuse": 0
+  "refreshTokenMaxReuse": 0,
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "wahlkampf-backend",
+        "roles": [
+          "manage-users",
+          "view-users"
+        ]
+      }
+    ]
+  }
 }

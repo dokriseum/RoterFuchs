@@ -6,9 +6,6 @@ spring:
     username: ${DB_USER:wahlkampf}
     # bewusst ohne Standardpasswort, siehe .env.example
     password: ${DB_PASSWORD:}
-  jackson:
-    serialization:
-      write-dates-as-timestamps: false
   security:
     oauth2:
       resourceserver:

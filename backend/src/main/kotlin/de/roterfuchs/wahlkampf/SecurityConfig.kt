@@ -27,6 +27,8 @@ class SecurityConfig {
             }
             authorizeHttpRequests {
                 authorize("/actuator/health", permitAll)
+                // sonst wird aus jedem 404 oder 400 ein 401, weil /error selbst gesperrt ist
+                authorize("/error", permitAll)
                 authorize("/api/oeffentlich/**", permitAll)
                 authorize("/api/**", authenticated)
                 authorize(anyRequest, denyAll)

@@ -1,6 +1,5 @@
 package de.roterfuchs.wahlkampf.gebiet
 
-import com.fasterxml.jackson.databind.JsonNode
 import de.roterfuchs.wahlkampf.konto.Konten
 import de.roterfuchs.wahlkampf.konto.Rolle
 import de.roterfuchs.wahlkampf.konto.personId
@@ -16,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
+import tools.jackson.databind.JsonNode
 import java.time.LocalDate
 import java.util.UUID
 
@@ -44,7 +44,7 @@ class GebietController(private val gebiete: Gebiete, private val konten: Konten)
         // Stimmbezirke und Wahlkreise gelten für alle Gliederungen, die darf nur die Gebietsverwaltung tauschen
         val allgemein = art == GebietsArt.STIMMBEZIRK || art == GebietsArt.WAHLKREIS
         konten.pruefen(jwt.personId(), gliederung, *(if (allgemein) Rolle.GEBIETE else Rolle.LEITUNG + Rolle.GEBIETE))
-        if (geojson.path("type").asText() != "FeatureCollection") {
+        if (geojson.path("type").asString() != "FeatureCollection") {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "FeatureCollection erwartet")
         }
         val zuordnen = if (allgemein) null else gliederung
