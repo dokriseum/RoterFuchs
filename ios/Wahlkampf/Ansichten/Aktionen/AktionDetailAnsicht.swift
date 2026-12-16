@@ -46,7 +46,7 @@ struct AktionDetailAnsicht: View {
                     if let mat = a.material { Info(symbol: "shippingbox", text: "Material: \(mat)") }
                 }
                 .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 4, trailing: 4))
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 4, trailing: 16))
             }
             if let g = genehmigung {
                 genehmigungHinweis(g)

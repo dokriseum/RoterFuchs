@@ -182,7 +182,12 @@ actor DemoServer {
             if a.methode == "PATCH" { d.striche[id] = (d.striche[id] ?? Strichliste()) + (try lesen(Strichliste.self, a)) }
             return ok(d.striche[id] ?? Strichliste())
         case ["material"]:
-            return ok(d.ausleihen.filter { $0.aktionId == id })
+            // wie im Backend: name ist hier der Gegenstand, nicht die Person
+            return ok(d.ausleihen.filter { $0.aktionId == id }.map { l in
+                var l = l
+                if let g = d.lager.first(where: { $0.id == d.gegenstandVon[l.id] }) { l.name = g.name }
+                return l
+            })
         case ["nachbereitung"]:
             return try nachbereitung(a, try aktion(id))
         default:

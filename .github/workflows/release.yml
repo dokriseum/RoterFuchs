@@ -6,8 +6,7 @@ on:
   push:
     branches: [master]
     tags: ["v*"]
-    # iOS hat einen eigenen Workflow
-    paths-ignore: ["**.md", "ios/**", ".github/workflows/ios.yml"]
+    paths-ignore: ["**.md", ".github/workflows/ios.yml"]
   workflow_dispatch:
 
 # Actions sind auf Commits festgelegt, nicht auf Tags. Tags lassen sich umhängen.
@@ -115,4 +114,48 @@ jobs:
           files: dist/*
           generate_release_notes: true
           prerelease: ${{ env.VORAB }}
+          fail_on_unmatched_files: true
+
+  # Die iOS-Demo für den Simulator kommt mit ins selbe Release.
+  # Für ein echtes iPhone braucht es eine Signatur, die gibt es hier nicht.
+  ios-demo:
+    needs: release
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Version bestimmen
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="0.2.$GITHUB_RUN_NUMBER"
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Demo für den Simulator bauen
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          if ! xcodebuild build -project Wahlkampf.xcodeproj -scheme "Wahlkampf Demo" -configuration Debug \
+            -sdk iphonesimulator -derivedDataPath build MARKETING_VERSION="$VERSION" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" CODE_SIGNING_ALLOWED=NO > build.log 2>&1; then
+            grep -E "error:" build.log | sort -u | head -60
+            tail -30 build.log
+            exit 1
+          fi
+          mkdir -p ../dist
+          cd build/Build/Products/Debug-iphonesimulator
+          ditto -c -k --keepParent "Wahlkampf Demo.app" "$GITHUB_WORKSPACE/dist/wahlkampf-$VERSION-ios-demo-simulator.zip"
+
+      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        with:
+          tag_name: v${{ env.VERSION }}
+          files: dist/*
           fail_on_unmatched_files: true

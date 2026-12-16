@@ -1,6 +1,7 @@
 package de.roterfuchs.wahlkampf.demo
 
 import de.roterfuchs.wahlkampf.data.Aktion
+import de.roterfuchs.wahlkampf.data.Ausgeliehen
 import de.roterfuchs.wahlkampf.data.Ich
 import de.roterfuchs.wahlkampf.data.Sichtbarkeit
 import de.roterfuchs.wahlkampf.data.json
@@ -49,6 +50,12 @@ class DemoServerTest {
         assertEquals(200, get("anliegen", "jana", "gliederung" to OV).code)
         assertEquals(404, get("orte/warnungen", "mehmet", "gliederung" to OV).code)
         assertEquals(200, get("orte/warnungen", "helga", "gliederung" to OV).code)
+    }
+
+    @Test
+    fun `Wer bringt was nennt den Gegenstand`() {
+        val l = json.decodeFromString<List<Ausgeliehen>>(get("aktionen/a-infostand/material", "helga").text)
+        assertEquals(listOf("Klapptisch", "Pavillon 3×3 m, rot"), l.map { it.name }.sorted())
     }
 
     @Test

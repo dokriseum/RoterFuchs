@@ -29,7 +29,7 @@ struct AngemeldetAnsicht: View {
                             .foregroundStyle(.secondary)
                     }
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 }
                 Section {
                     Toggle(isOn: $erinnern) {

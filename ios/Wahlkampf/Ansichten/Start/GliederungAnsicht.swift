@@ -14,7 +14,7 @@ struct GliederungAnsicht: View {
                 Text("Deine Rollen kommen aus dem Mitgliedernetz. Du kannst später jederzeit wechseln.")
                     .foregroundStyle(.secondary)
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 8, trailing: 4))
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             }
             if let fehler {
                 Hinweis(text: fehler, art: .warnung, knopf: "Nochmal versuchen") { Task { await laden() } }

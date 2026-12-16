@@ -14,7 +14,7 @@ struct EinladenAnsicht: View {
                 Text("Die Person scannt den Code und legt ein Unterstützerkonto an. Mitglied werden kann sie später über einen Link.")
                     .foregroundStyle(.secondary)
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 8, trailing: 4))
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 HStack {
                     Spacer()
                     if let e = einladung {

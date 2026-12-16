@@ -14,8 +14,6 @@ struct KontakteAnsicht: View {
                         Label("Noch keine Kontakte", systemImage: "person")
                     } description: {
                         Text("Wen du am Stand oder an der Tür kennenlernst, notierst du hier. Nur auf deinem Handy.")
-                    } actions: {
-                        Button("Kontakt anlegen") { bearbeiten = Kontakt(name: "") }.buttonStyle(.bordered)
                     }
                     .listRowBackground(Color.clear)
                 } else {

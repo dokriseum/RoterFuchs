@@ -100,7 +100,7 @@ struct TuerAnsicht: View {
                     Text("Was ist passiert?").font(.title2.bold())
                 }
                 .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 4, trailing: 4))
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 4, trailing: 16))
             }
             Section {
                 ForEach(Ergebnis.allCases, id: \.self) { e in
@@ -141,7 +141,7 @@ struct TuerAnsicht: View {
                     Text("Eine Antwort").font(.footnote).foregroundStyle(.secondary)
                 }
                 .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 4, trailing: 4))
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 4, trailing: 16))
             }
             Section {
                 ForEach(f.antworten, id: \.self) { a in
@@ -225,7 +225,7 @@ private struct Menge: View {
             Text("\(wert)")
                 .font(.title.bold())
                 .monospacedDigit()
-                .frame(minWidth: 52)
+                .frame(minWidth: 40)
                 .contentTransition(.numericText())
                 // VoiceOver: Zahl mit Wischen hoch und runter ändern
                 .accessibilityLabel(titel)
@@ -248,7 +248,7 @@ private struct Menge: View {
 
     private func knopf(_ symbol: String, _ text: String, _ aktiv: Bool, _ aktion: @escaping () -> Void) -> some View {
         Button(action: aktion) {
-            Image(systemName: symbol).font(.title3.weight(.medium)).frame(width: 48, height: 48)
+            Image(systemName: symbol).font(.title3.weight(.medium)).frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
         .foregroundStyle(aktiv ? Color.primary : Color.secondary.opacity(0.5))

@@ -51,6 +51,11 @@ struct DemoTests {
         #expect(String(decoding: csv, as: UTF8.self).hasPrefix("nummer;status;breite;laenge;gesetzt_am\n"))
     }
 
+    @Test func werBringtWasNenntDenGegenstand() async throws {
+        let l: [Ausgeliehen] = try await api("helga").get("api/aktionen/a-infostand/material")
+        #expect(l.map(\.name).sorted() == ["Klapptisch", "Pavillon 3×3 m, rot"])
+    }
+
     @Test func unterstuetzerSiehtNurOeffentliches() async throws {
         let liste: [Aktion] = try await api("tom").get("api/aktionen", [("gliederung", DemoIds.ov)])
         #expect(!liste.isEmpty)

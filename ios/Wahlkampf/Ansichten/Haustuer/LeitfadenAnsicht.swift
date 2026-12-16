@@ -16,7 +16,7 @@ struct LeitfadenAnsicht: View {
                         if let s = l.stand { Text("Stand \(Zeit.tagPunkt(s))").font(.caption).foregroundStyle(.secondary) }
                     }
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 0, trailing: 16))
                 }
                 Section("Einstieg") { Text(l.einstieg) }
                 Section("Kernbotschaft") { Text(l.kernbotschaft) }

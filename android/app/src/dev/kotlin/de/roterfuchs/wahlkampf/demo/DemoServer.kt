@@ -205,7 +205,12 @@ class DemoServer(private val daten: DemoDaten = DemoDaten()) {
                 }
                 ok(daten.striche[id] ?: Strichliste())
             }
-            rest == listOf("material") -> ok(daten.ausleihen.filter { it.aktionId == id })
+            // wie im Backend: name ist hier der Gegenstand, nicht die Person
+            rest == listOf("material") -> ok(
+                daten.ausleihen.filter { it.aktionId == id }.map { l ->
+                    daten.lager.firstOrNull { it.id == daten.gegenstandVon[l.id] }?.let { l.copy(name = it.name) } ?: l
+                },
+            )
             rest == listOf("nachbereitung") -> nachbereitung(a, aktion(id))
             else -> null
         }
