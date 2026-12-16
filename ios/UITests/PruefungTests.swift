@@ -7,7 +7,8 @@ import XCTest
 /// und hängt alles als Text an das Testergebnis. Befunde aus dem Audit lassen
 /// den Test nicht scheitern, sie landen in „befund-*.txt“.
 final class PruefungTests: XCTestCase {
-    private final class Sammler {
+    /// Der Audit ruft den Handler synchron auf, mehr als ein Faden schreibt hier nie
+    private final class Sammler: @unchecked Sendable {
         var zeilen: [String] = []
         var bildschirme = 0
     }
@@ -65,7 +66,7 @@ final class PruefungTests: XCTestCase {
         add(a)
     }
 
-    private static func art(_ t: XCUIAccessibilityAuditType) -> String {
+    private nonisolated static func art(_ t: XCUIAccessibilityAuditType) -> String {
         let namen: [(XCUIAccessibilityAuditType, String)] = [
             (.contrast, "Kontrast"), (.elementDetection, "Element"), (.hitRegion, "Zielgröße"),
             (.sufficientElementDescription, "Beschriftung"), (.dynamicType, "Schriftgröße"),
@@ -79,7 +80,7 @@ final class PruefungTests: XCTestCase {
         sammler.bildschirme += 1
         let s = sammler
         do {
-            try app.performAccessibilityAudit(for: arten) { issue in
+            try app.performAccessibilityAudit(for: arten) { @Sendable issue in
                 let e = issue.element
                 let wer = [e?.identifier, e?.label].compactMap { $0?.nilWennLeer }.first ?? "ohne Namen"
                 s.zeilen.append("\(bildschirm)\t\(Self.art(issue.auditType))\t\(wer)\t\(issue.compactDescription)")
