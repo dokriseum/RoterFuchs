@@ -47,6 +47,13 @@ final class PruefungTests: XCTestCase {
         tipps += 1
     }
 
+    /// Schalter in einer Form: Tippen auf die Beschriftung schaltet unter iOS nicht, nur der Schalter selbst
+    private func schalten(_ e: XCUIElement) {
+        XCTAssertTrue(e.waitForExistence(timeout: 5), "nicht gefunden: \(e)")
+        e.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        tipps += 1
+    }
+
     private func stupsen(_ app: XCUIApplication) {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.015)).tap()
         sleep(1)
@@ -281,7 +288,7 @@ final class PruefungTests: XCTestCase {
         tippen(app.buttons["demo-gast"])
         sleep(2)
         foto(app, "gast-1-liste")
-        tippen(app.switches["Leichte Sprache"].firstMatch)
+        schalten(app.switches["Leichte Sprache"].firstMatch)
         sleep(1)
         foto(app, "gast-2-leicht")
         tippen(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Wochenmarkt' OR label CONTAINS 'Infostand'")).firstMatch)
@@ -291,8 +298,9 @@ final class PruefungTests: XCTestCase {
         vorname.typeText("Ayşe")
         let kontakt = app.textFields["E-Mail oder Telefon"]
         tippen(kontakt)
-        kontakt.typeText("ayse@example.org")
-        tippen(app.switches.element(boundBy: 1))
+        kontakt.typeText("ayse@example.org\n")
+        sleep(1)
+        schalten(app.switches.element(boundBy: 1))
         foto(app, "gast-3-formular")
         tippen(app.buttons["Anmelden"])
         let danke = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Danke' OR label BEGINSWITH 'Fast geschafft'")).firstMatch
@@ -312,13 +320,10 @@ final class PruefungTests: XCTestCase {
         let feld = app.textFields["Kurz in eigenen Worten"]
         tippen(feld)
         feld.typeText("Bushaltestelle ohne Dach")
-        // Tastatur weg, dann den Schalter selbst treffen, nicht die Beschriftung
-        app.navigationBars.firstMatch.staticTexts.firstMatch.tap()
+        // Die Tastatur hat kein „Fertig“ und verdeckt den Schalter. Weg geht sie nur durch Wischen.
+        app.otherElements.firstMatch.swipeDown()
         sleep(1)
-        let schalter = app.switches.firstMatch
-        XCTAssertTrue(schalter.waitForExistence(timeout: 5))
-        schalter.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-        tipps += 1
+        schalten(app.switches.firstMatch)
         sleep(2)
         foto(app, "anliegen-1-einwilligung")
         let vn = app.textFields["Vorname"]
@@ -327,7 +332,9 @@ final class PruefungTests: XCTestCase {
         let kw = app.textFields["Telefon oder E-Mail"]
         tippen(kw)
         kw.typeText("0301234567")
-        tippen(app.switches["Ich bin einverstanden."].firstMatch)
+        app.otherElements.firstMatch.swipeDown()
+        sleep(1)
+        schalten(app.switches["Ich bin einverstanden."].firstMatch)
         tippen(knopf(app, "Bestätigt"))
         sleep(1)
         foto(app, "anliegen-2-zurueck")
