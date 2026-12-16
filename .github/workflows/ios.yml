@@ -9,6 +9,11 @@ on:
   pull_request:
     paths: ["ios/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
+    inputs:
+      nur:
+        description: "Nur diese Tests, z. B. WahlkampfUITests/PruefungTests/testGastOhneKonto (mehrere mit Leerzeichen)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -54,10 +59,14 @@ jobs:
           xcodegen generate
 
       - name: Tests (Demo)
+        env:
+          NUR: ${{ inputs.nur }}
         run: |
           mkdir -p build
+          nur=""
+          for t in $NUR; do nur="$nur -only-testing:$t"; done
           if ! xcodebuild test -project Wahlkampf.xcodeproj -scheme "Wahlkampf Demo" \
-            -destination "$ZIEL" -resultBundlePath build/Tests.xcresult \
+            -destination "$ZIEL" -resultBundlePath build/Tests.xcresult $nur \
             CODE_SIGNING_ALLOWED=NO > build/test.log 2>&1; then
             grep -E "error:|failed|✘" build/test.log | sort -u | head -80
             tail -40 build/test.log

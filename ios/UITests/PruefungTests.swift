@@ -276,8 +276,10 @@ final class PruefungTests: XCTestCase {
         let app = starten("HELL")
         tipps = 0
         let start = Date()
-        tippen(app.buttons["Ohne Konto mitmachen"], 10)
-        sleep(1)
+        // in der Demo-App geht „Ohne Konto mitmachen“ ins echte Netz, der Gast der Demo sitzt im Testkonten-Blatt
+        tippen(app.buttons["Offline-Demo ohne Server"], 10)
+        tippen(app.buttons["demo-gast"])
+        sleep(2)
         foto(app, "gast-1-liste")
         tippen(app.switches["Leichte Sprache"].firstMatch)
         sleep(1)
@@ -310,8 +312,14 @@ final class PruefungTests: XCTestCase {
         let feld = app.textFields["Kurz in eigenen Worten"]
         tippen(feld)
         feld.typeText("Bushaltestelle ohne Dach")
-        tippen(app.switches.firstMatch)
+        // Tastatur weg, dann den Schalter selbst treffen, nicht die Beschriftung
+        app.navigationBars.firstMatch.staticTexts.firstMatch.tap()
         sleep(1)
+        let schalter = app.switches.firstMatch
+        XCTAssertTrue(schalter.waitForExistence(timeout: 5))
+        schalter.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        tipps += 1
+        sleep(2)
         foto(app, "anliegen-1-einwilligung")
         let vn = app.textFields["Vorname"]
         tippen(vn)
