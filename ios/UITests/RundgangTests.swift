@@ -29,6 +29,13 @@ final class RundgangTests: XCTestCase {
         add(a)
     }
 
+    /// Tippt oben auf die Statusleiste, damit der Interruption-Monitor
+    /// einen offenen Systemdialog wegklickt. Mitten ins Bild träfe einen Knopf.
+    private func stupsen(_ app: XCUIApplication) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.015)).tap()
+        sleep(1)
+    }
+
     private func reiter(_ app: XCUIApplication, _ name: String) {
         app.tabBars.buttons[name].firstMatch.tap()
     }
@@ -60,13 +67,12 @@ final class RundgangTests: XCTestCase {
             app.buttons["Weiter"].tap()
         }
         XCTAssertTrue(app.buttons["Plakat setzen"].waitForExistence(timeout: 10))
-        app.tap() // Interruption-Monitor auslösen
-        sleep(1)
+        stupsen(app)
         foto(app, "\(n)-04-heute")
 
         reiter(app, "Karte")
         sleep(3)
-        app.tap()
+        stupsen(app)
         foto(app, "\(n)-05-karte")
         app.buttons["Plakat hier setzen"].tap()
         sleep(2)
@@ -80,7 +86,10 @@ final class RundgangTests: XCTestCase {
         reiter(app, "Aktionen")
         sleep(1)
         foto(app, "\(n)-08-aktionen")
-        app.cells.element(boundBy: 1).tap()
+        let aktion = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Nöldnerplatz'")).firstMatch
+        XCTAssertTrue(aktion.waitForExistence(timeout: 5))
+        aktion.tap()
+        XCTAssertTrue(app.navigationBars.buttons.firstMatch.waitForExistence(timeout: 5))
         sleep(1)
         foto(app, "\(n)-09-aktion")
         app.navigationBars.buttons.firstMatch.tap()
@@ -92,13 +101,13 @@ final class RundgangTests: XCTestCase {
         reiter(app, "Mehr")
         sleep(1)
         foto(app, "\(n)-11-mehr")
-        app.buttons["Ohne Netz und Abgleich"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ohne Netz und Abgleich'")).firstMatch.tap()
         sleep(1)
         foto(app, "\(n)-12-abgleich")
         app.navigationBars.buttons.firstMatch.tap()
 
         reiter(app, "Heute")
-        app.buttons["Haustür starten"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Haustür starten'")).firstMatch.tap()
         XCTAssertTrue(app.buttons["Route starten"].waitForExistence(timeout: 5))
         foto(app, "\(n)-13-haustuer")
         app.buttons["Route starten"].tap()
@@ -114,7 +123,7 @@ final class RundgangTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Weiter zu Tür'")).firstMatch.tap()
         sleep(1)
         foto(app, "\(n)-16-tuer-ergebnis")
-        app.buttons["Gespräch"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Gespräch'")).firstMatch.tap()
         sleep(1)
         foto(app, "\(n)-17-tuer-frage")
     }
@@ -128,8 +137,9 @@ final class RundgangTests: XCTestCase {
             XCTAssertTrue(app.buttons["Plakat setzen"].waitForExistence(timeout: 10), "\(k) kommt nicht auf Heute")
             if k == "lea" {
                 reiter(app, "Mehr")
-                XCTAssertTrue(app.buttons["Heute im Wahlkreis"].firstMatch.waitForExistence(timeout: 5))
-                app.buttons["Heute im Wahlkreis"].firstMatch.tap()
+                let wahlkreis = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Heute im Wahlkreis'")).firstMatch
+                XCTAssertTrue(wahlkreis.waitForExistence(timeout: 5))
+                wahlkreis.tap()
                 sleep(2)
                 foto(app, "lea-wahlkreis")
             }

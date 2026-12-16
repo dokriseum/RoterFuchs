@@ -116,7 +116,12 @@ struct PlakatSetzenAnsicht: View {
             }
             Section("Format") {
                 Picker("Format", selection: $format) {
-                    ForEach(Format.allCases, id: \.self) { Text($0.text).tag($0) }
+                    ForEach(Format.allCases, id: \.self) { f in
+                        // im Segment ist kein Platz für „Dreieckständer“
+                        Text(f == .DREIECKSTAENDER ? "Dreieck" : f.text)
+                            .accessibilityLabel(f.text)
+                            .tag(f)
+                    }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()

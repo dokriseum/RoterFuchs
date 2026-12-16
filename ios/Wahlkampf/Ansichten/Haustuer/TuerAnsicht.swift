@@ -227,20 +227,23 @@ private struct Menge: View {
                 .monospacedDigit()
                 .frame(minWidth: 52)
                 .contentTransition(.numericText())
+                // VoiceOver: Zahl mit Wischen hoch und runter ändern
+                .accessibilityLabel(titel)
+                .accessibilityValue("\(wert)")
+                .accessibilityHint(hilfe)
+                .accessibilityAdjustableAction { r in
+                    switch r {
+                    case .increment: if wert < maximum { aendern(wert + 1) }
+                    case .decrement: if wert > minimum { aendern(wert - 1) }
+                    @unknown default: break
+                    }
+                }
             knopf("plus", "\(titel) mehr", wert < maximum) { aendern(wert + 1) }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
-        .accessibilityElement(children: .combine)
-        .accessibilityValue("\(wert)")
-        .accessibilityAdjustableAction { r in
-            switch r {
-            case .increment: if wert < maximum { aendern(wert + 1) }
-            case .decrement: if wert > minimum { aendern(wert - 1) }
-            @unknown default: break
-            }
-        }
+        .accessibilityElement(children: .contain)
     }
 
     private func knopf(_ symbol: String, _ text: String, _ aktiv: Bool, _ aktion: @escaping () -> Void) -> some View {
