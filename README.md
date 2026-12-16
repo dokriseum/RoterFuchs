@@ -210,6 +210,8 @@ Settings → Secrets → Actions anlegen: `KEYSTORE_BASE64` (`base64 -w0 release
 
 ## Was noch fehlt
 
+Der Testbericht aus Sicht der Nutzenden steht in [docs/testbericht-servicequalitaet.md](docs/testbericht-servicequalitaet.md), mit allen Befunden und wie man den Prüflauf wiederholt.
+
 - Englisch nur für Tabs, Anmeldung und Mehr. Der Rest steht fest im Code.
 - iOS ist bisher nur im Simulator getestet. Signieren, TestFlight und Push über
   APNs fehlen, Nachrichten holt die App per Hintergrundabruf.
