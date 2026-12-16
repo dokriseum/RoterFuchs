@@ -37,11 +37,15 @@ jobs:
       - name: Xcode und Simulator
         run: |
           xcodebuild -version
-          # das erste verfügbare iPhone mit der neuesten iOS-Version
-          udid=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
+          # das erste iPhone mit der neuesten iOS-Version, die dieses Xcode kann
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          echo "SDK: $sdk"
+          udid=$(xcrun simctl list devices available -j | SDK="$sdk" python3 -c '
+          import json, os, sys
           d = json.load(sys.stdin)["devices"]
-          laufzeiten = sorted((k for k in d if "iOS" in k), key=lambda k: [int(x) for x in k.rsplit("iOS-", 1)[1].split("-")])
+          version = lambda k: [int(x) for x in k.rsplit("iOS-", 1)[1].split("-")]
+          sdk = [int(x) for x in os.environ["SDK"].split(".")]
+          laufzeiten = sorted((k for k in d if "iOS" in k and version(k)[:2] <= sdk[:2]), key=version)
           for k in reversed(laufzeiten):
               iphones = [g for g in d[k] if g["name"].startswith("iPhone")]
               if iphones:
