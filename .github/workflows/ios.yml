@@ -20,7 +20,7 @@ concurrency:
 jobs:
   ios:
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: ios
@@ -43,6 +43,9 @@ jobs:
                   print(iphones[0]["udid"]); break
           ')
           echo "Simulator: $udid"
+          # Standort Nöldnerplatz, sonst steht der Simulator in Kalifornien
+          xcrun simctl boot "$udid" || true
+          xcrun simctl location "$udid" set 52.5021,13.4916
           echo "ZIEL=platform=iOS Simulator,id=$udid" >> "$GITHUB_ENV"
 
       - name: Projekt erzeugen
@@ -96,9 +99,11 @@ jobs:
           for test in json.load(open("build/roh/manifest.json")):
               for a in test["attachments"]:
                   datei = a["exportedFileName"]
+                  name = a.get("suggestedHumanReadableName", datei).split("_0_")[0]
                   if datei.endswith(".png"):
-                      name = a.get("suggestedHumanReadableName", datei).split("_0_")[0]
                       shutil.copy("build/roh/" + datei, "build/fotos/" + name + ".png")
+                  elif name.startswith(("befund-", "messung-")):
+                      shutil.copy("build/roh/" + datei, "build/fotos/" + name + ".txt")
           PY
           fi
           ls build/fotos
