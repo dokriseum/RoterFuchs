@@ -17,7 +17,7 @@ work = "2.12.0"
 sqlcipher = "4.22.0"
 sqlite = "2.7.1"
 junit = "4.13.2"
-maplibre = "13.8.0"
+maplibre = "13.8.1"
 zxing = "3.5.4"
 
 [libraries]
