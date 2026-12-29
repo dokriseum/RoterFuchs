@@ -106,7 +106,7 @@ jobs:
             android/**/build/paparazzi/failures/
           if-no-files-found: ignore
 
-      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+      - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: v${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
@@ -154,7 +154,7 @@ jobs:
           cd build/Build/Products/Debug-iphonesimulator
           ditto -c -k --keepParent "Wahlkampf Demo.app" "$GITHUB_WORKSPACE/dist/wahlkampf-$VERSION-ios-demo-simulator.zip"
 
-      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+      - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: v${{ env.VERSION }}
           files: dist/*
